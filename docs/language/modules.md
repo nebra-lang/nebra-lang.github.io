@@ -108,6 +108,8 @@ export function calculate(x: number): number
 end
 ```
 
+An exported function is local to its module and reaches other files through an import only. A function without `export` or `local` is a global, as in Lua.
+
 ### Export Local Function
 
 ```nebra
@@ -115,6 +117,8 @@ export local function helper(): string
     return "help"
 end
 ```
+
+This is the same as `export function`.
 
 ### Export Variable
 

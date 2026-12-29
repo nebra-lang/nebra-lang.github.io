@@ -212,10 +212,10 @@ A failure in a hook is reported as the test's failure, not a separate event.
 
 ## Integration with the package manager
 
-Test-only dependencies belong in `[dev-dependencies]`:
+Test-only dependencies belong in `[dev_dependencies]`:
 
 ```toml
-[dev-dependencies]
+[dev_dependencies]
 test-helpers = "github:DasDarki/nebra-test-helpers@v0.3.0"
 ```
 

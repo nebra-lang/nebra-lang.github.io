@@ -8,7 +8,7 @@ description: "Which Lua dialect the compiler emits, what each version supports n
 
 One Nebra codebase can compile for five different Lua runtimes. You pick the target once in
 `nebra.toml` and the compiler adapts its output, emitting native syntax where the runtime has it and a
-polyfill where it does not.
+polyfill where it does not. The few features it cannot rebuild are an error on that target.
 
 ```toml title="nebra.toml"
 target = "5.4"   # 5.1, 5.2, 5.3, 5.4, jit
@@ -19,13 +19,14 @@ If you leave `target` out, the compiler defaults to `5.4`.
 ## Feature matrix
 
 This is what each runtime provides on its own. Anything marked "polyfilled" still works in your Nebra
-source, it just compiles to different Lua.
+source, it just compiles to different Lua. Anything marked "error" is reported when the target does not
+have it.
 
 | Feature | Lua 5.1 | Lua 5.2 | Lua 5.3 | Lua 5.4 | LuaJIT |
 |---------|---------|---------|---------|---------|--------|
-| `goto` and labels | polyfilled | native | native | native | native |
+| `goto` and labels | error | native | native | native | native |
 | Floor division `//` | polyfilled | polyfilled | native | native | polyfilled |
-| Bitwise operators | polyfilled | polyfilled | native | native | `bit` library |
+| Bitwise operators | error | error | native | native | `bit` library |
 | Integer subtype | no | no | yes | yes | no |
 | `<const>` locals | polyfilled | polyfilled | polyfilled | native | polyfilled |
 | `<close>` locals | polyfilled | polyfilled | polyfilled | native | polyfilled |
@@ -36,7 +37,7 @@ have it and a restructured loop on Lua 5.1.
 
 ## What polyfilling looks like
 
-The compiler never asks you to write different code per target. It rewrites at codegen time.
+Polyfilled features need no different code per target. The compiler rewrites them at codegen time.
 
 Floor division on a runtime without `//`:
 

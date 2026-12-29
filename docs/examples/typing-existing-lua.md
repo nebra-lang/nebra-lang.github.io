@@ -152,12 +152,9 @@ end
 
 ## Declaring around Lua's keyword collisions
 
-A handful of Lua identifiers collide with Nebra keywords, `string.match` being the common one. Those
-cannot be declared as members directly. Reach them with bracket access at the call site instead:
-
-```nebra
-local m = string["match"](line, "^(%w+)")
-```
+A handful of Lua identifiers are keywords in Nebra, `match` being the common one. As members they work
+as usual, so `string.match(line, "^(%w+)")` needs no change. As the name of a variable, a parameter or a
+function they are a syntax error and need another name.
 
 ## Practical notes
 

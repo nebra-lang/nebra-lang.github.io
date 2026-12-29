@@ -34,7 +34,7 @@ version = "0.1.0"               # semver, used when this package is a dependency
 target = "5.4"                  # 5.1, 5.2, 5.3, 5.4, jit
 source = "src"                  # root of your .neb files
 output = "out"                  # where the .lua goes
-entry = "src/main.neb"          # what `nebra run` and `nebra compile` start from
+entry = "main.neb"              # what `nebra run` and `nebra compile` start from, inside `source`
 minify = false                  # strip whitespace from the output
 generate_declarations = true    # also emit .d.neb type definitions
 ```
@@ -43,9 +43,9 @@ generate_declarations = true    # also emit .d.neb type definitions
 
 ### entry
 
-`entry` names the file that is the program. `nebra run` and `nebra compile` need it. If you leave it
-out, `nebra run` falls back to looking for `main.lua`, `index.lua` or `init.lua` in the output
-directory.
+`entry` names the file that is the program, relative to `source`: `main.neb` stands for
+`src/main.neb`. If you leave it out, `nebra run` looks for `main.lua`, `index.lua` or `init.lua` in the
+output directory, and `nebra compile` for `main.neb` or `index.neb` in `source`.
 
 Libraries usually have no `entry` at all, because they are imported rather than executed.
 
@@ -123,9 +123,9 @@ globals = ["lib/engine.d.neb"]   # declaration files loaded into every compilati
 `extends` merges parent files in order, with the local file winning on conflicts. It chains
 transitively, up to a depth of ten.
 
-`preset = "strict"` turns on the stricter rules in one line: no implicit `any`, strict nil checking,
+`preset = "strict"` turns on the stricter rules in one line: no `any`, strict nil checking,
 immutable-by-default variables and explicit exhaustive matching. You can still override individual
-rules underneath it.
+rules under `[rules]`, such as `allow_any = true`.
 
 `globals` points at `.d.neb` files whose declarations are visible everywhere without an import. This
 is how you type a host environment, such as a game engine that injects globals into every script.

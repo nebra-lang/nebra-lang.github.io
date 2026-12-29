@@ -28,11 +28,11 @@ lua-math = { git = "https://example.com/lua-math.git", tag = "v0.5.0" }
 # Local checkout for development
 my-utils = "file:../my-utils"
 
-[dev-dependencies]
+[dev_dependencies]
 # Only installed when --no-dev is not set
 nebra-bench = "github:DasDarki/nebra-bench@v0.3.0"
 
-[peer-dependencies]
+[peer_dependencies]
 # Required by libraries, not auto-installed
 nebra-core = ">=1.0.0"
 ```

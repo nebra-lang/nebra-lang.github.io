@@ -231,6 +231,14 @@ end
 
 If you define a method that exists in a parent without `override`, the compiler emits a **warning** about shadowing. If you use `override` but no matching parent method exists, it's an **error**.
 
+An override has to fit the method it replaces, so code holding the base class can call either:
+
+- It takes the same parameter types. It may add optional parameters, as long as the base class has no other overload of that name. A method with other parameter types is an overload of its own, written without `override`.
+- Its return type fits the one of the base class, such as a subclass or `number` for `number?`. A method the base class declares without a return value may return anything.
+- Both are `async`, or neither is.
+
+The same holds for the type of an overridden getter or setter.
+
 An override reaches the method it overrides with `super:method(args)`, which calls the base class's version on the same instance:
 
 ```nebra

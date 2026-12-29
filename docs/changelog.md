@@ -8,6 +8,21 @@ description: "What changed in each Nebra release, newest first."
 
 All notable changes to Nebra are listed here, newest first. Entries under **Breaking** can make code that compiled before report errors; they are listed first so you can check them before upgrading.
 
+## 0.5.25 (2026-12-30)
+
+### Breaking
+
+- `export function` no longer creates a global as well. Two modules exporting the same name used to overwrite each other's function. Code that reached such a function without importing it, such as a plain Lua file, has to import it, or the function has to be declared without `export`.
+- An `override` has to fit the method it replaces: the same parameter types, apart from added optional ones, a return type that fits, and `async` on both or neither. Other parameter types used to add an overload silently, and another return type failed at runtime. See [Override](language/classes.md#override).
+- `allow_any = false` is enforced: `any` as a type and locals inferred as `any` are errors. `preset = "strict"` turns it off as documented; set `allow_any = true` under `[rules]` to keep using `any` with the preset.
+- `goto` is an error on Lua 5.1, which does not have it. It used to be left out of the output.
+
+### Fixed
+
+- The `[rules]` of a project win over `preset` and `extends`. A rule set to its default value, such as `strict_nil = false`, used to be ignored.
+- `is`, `instanceof` and `typeof` recognize the base classes of a class with accessors.
+- An annotation file can declare its function as `export local function apply`.
+
 ## 0.5.24 (2026-11-10)
 
 ### Breaking

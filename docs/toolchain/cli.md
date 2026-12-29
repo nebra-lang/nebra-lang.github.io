@@ -225,7 +225,7 @@ Installs declared dependencies from `nebra.toml` into `nebra_modules/`. Reads `n
 |---------------------------------------------|------------------------------------------------------------|
 | `--frozen`                                  | Require an up-to-date `nebra.lock`; error on drift           |
 | `--offline`                                 | Only use the local git cache; never fetch                  |
-| `--no-dev`, `--production`                  | Skip `[dev-dependencies]`                                  |
+| `--no-dev`, `--production`                  | Skip `[dev_dependencies]`                                  |
 | `--no-cache`                                | Bypass the registry cache for alias resolution             |
 | `--allow-scripts`                           | Allow `[scripts] install` / `postinstall` to run           |
 | `--allow-scripts=pkg1,pkg2`                 | Allow scripts only for the named packages                  |
@@ -253,8 +253,8 @@ Spec formats:
 
 | Flag                                        | Description                                                |
 |---------------------------------------------|------------------------------------------------------------|
-| `--dev`                                     | Add to `[dev-dependencies]` instead of `[dependencies]`    |
-| `--peer`                                    | Add to `[peer-dependencies]`                               |
+| `--dev`                                     | Add to `[dev_dependencies]` instead of `[dependencies]`    |
+| `--peer`                                    | Add to `[peer_dependencies]`                               |
 | `--no-cache`                                | Bypass the registry cache                                  |
 | `--allow-scripts[=names]`                   | Allow lifecycle scripts (all, or comma-separated names)    |
 

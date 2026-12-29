@@ -46,9 +46,14 @@ print(greeter:greet())
 
 ## The two rules Nebra is built on
 
-**Every valid Lua program is a valid Nebra program.** You can rename a `.lua` file to `.neb` and it
-compiles. There is no rewrite step and no all-or-nothing migration. Types are opt-in per variable,
-per function and per file.
+**Nebra extends Lua, it does not replace it.** The syntax of Lua carries over and types are opt-in per
+variable, per function and per file, so there is no all-or-nothing migration: `.lua` and `.neb` files
+can live in one project. Most Lua files need only a few changes after renaming them to `.neb`:
+
+- Indices count from 0 by default. Set `index_base = 1` under `[code]` to keep the indices of Lua.
+- Names have to be known. A global of the host needs a [declaration](language/declarations.md).
+- Methods are checked against the type of a value, so `s:upper()` on a string becomes `string.upper(s)`.
+- Words such as `class`, `match`, `import` and `new` are keywords.
 
 **Everything is lowered at compile time.** Classes become tables with metatables. Generics are
 erased. `async`/`await` becomes coroutines. Pattern matching becomes if-chains. Imports become

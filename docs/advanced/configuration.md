@@ -49,8 +49,10 @@ library calls the codegen pass is allowed to use (e.g. integer division
 
 ### `entry` (string, optional)
 
-Entry-point Nebra file for `nebra run` / `nebra compile`. Defaults to
-`<source>/index.neb` when omitted.
+Entry-point Nebra file for `nebra run` / `nebra compile`, relative to
+`source`: `"main.neb"` stands for `src/main.neb`. When omitted, `nebra run`
+starts `main`, `index` or `init`, whichever it finds first, or the only file
+of the project; `nebra compile` starts `main` or `index`.
 
 ### `output` (string, default `"out"`)
 
@@ -289,8 +291,10 @@ exhaustive_match = "none"     # default "none"
 
 - **`allow_any`** - if `false`, `any` is rejected as a type
   annotation and inferred-`any` locals become errors. Forces the
-  codebase to spell out every type. Most projects keep this `true` and
-  use type narrowing where it matters.
+  codebase to spell out every type. Declaration files, installed
+  packages and annotation files may still use `any`, and so may a local
+  named `_`. Most projects keep this `true` and use type narrowing
+  where it matters.
 - **`strict_nil`** - assigning `nil` to a non-`?` variable is an
   error. See [Nilability](../language/nilability.md).
 - **`immutable_default`** - `local x = ...` is immutable by
@@ -441,7 +445,7 @@ optimizations. See [Reflection](./reflection.md) for the full API.
 name = "my-game"
 version = "0.3.1"
 target = "5.4"
-entry = "src/init.neb"
+entry = "init.neb"
 output = "build"
 source = "src"
 preset = "relaxed"

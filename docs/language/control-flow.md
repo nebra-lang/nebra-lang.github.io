@@ -198,4 +198,4 @@ if not ok then
 end
 ```
 
-Available on Lua 5.2+ and LuaJIT targets.
+Available on Lua 5.2+ and LuaJIT targets. Lua 5.1 has no `goto`, so using it there is an error.
