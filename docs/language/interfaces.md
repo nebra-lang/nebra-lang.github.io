@@ -144,7 +144,8 @@ end
 ```
 
 The compiler checks that all methods and fields are present, those of the interfaces an interface extends
-included, and that their types fit. Every overload of a method has to be there, and a method is `async` exactly
+included, and that their types fit. Every overload of a method has to be there, a class may
+[add others](./classes.md#overloads-of-inherited-methods), and a method is `async` exactly
 when the interface says so. A field has the type the interface gives it, not a narrower one: `kind: "circle"` does
 not implement `kind: string`, as code holding the interface may set it to any string (`E4017`). Missing members
 produce an error:

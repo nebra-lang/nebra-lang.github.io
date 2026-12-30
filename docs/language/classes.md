@@ -362,6 +362,71 @@ It compiles to `Model.onPrePersist(self)`, works with `await` and is only availa
 
 A property may be overridden by half: a class that only overrides the getter keeps the setter of its base class, and the other way round. An override cannot reach the accessor it replaces, so keep what both need in a method or field.
 
+### Overloads of Inherited Methods
+
+A method with other parameter types than the inherited one of its name is a further [overload](./functions.md#overloading),
+and an object of the subclass has both:
+
+```nebra
+class Item end
+class Potion extends Item end
+
+class Bag
+    function put(item: Item): string
+        return "item"
+    end
+end
+
+class PotionBag extends Bag
+    function put(potion: Potion): number
+        return 1
+    end
+end
+
+local potions = new PotionBag()
+local item: Item = new Potion()
+local bag: Bag = potions
+
+potions:put(new Potion())    -- 1, potions:put__Potion(...)
+potions:put(item)            -- "item", potions:put__Item(item)
+bag:put(new Potion())        -- "item", bag:put(...)
+```
+
+A call on a value typed as the subclass picks the overload by the types of its arguments and calls it directly. Only an
+argument typed `any` leaves the choice to runtime, where the best overload for the value runs.
+
+Code that knows the object by its base class calls `put` and means the one method it knows. So the plain name tries the
+overloads in the order they became known:
+
+1. The method of the base class, if that has only one. It also gets a value missing under a type without `nil`, and the
+   calls that fit no overload.
+2. What the [interfaces](./interfaces.md) the class implements promise.
+3. The other overloads, those of a base class before those a subclass adds.
+
+This also holds for calls from Lua code, on a value typed `any`, and on a union of several classes, which use the plain name
+too. Static functions and operators follow the same rules.
+
+An overload tried before the one an interface asks for has to return what the interface promises. Otherwise code holding the
+interface would get another type for some values, and the class is an error (`E4015`):
+
+```nebra
+interface Labelled
+    method label(item: Item): string
+end
+
+class Counter
+    function label(potion: Potion): number
+        return 1
+    end
+end
+
+class Shelf extends Counter implements Labelled
+    function label(item: Item): string    -- error: a Potion reaches the 'label' of 'Counter'
+        return "item"
+    end
+end
+```
+
 ## Abstract Classes
 
 Abstract classes cannot be instantiated directly. They may contain abstract methods (signature only, no body):
@@ -776,8 +841,10 @@ print(greet("bob"))      -- calls operator (), "hi bob"
 ### Inheritance
 
 Operator overloads are inherited: a subclass automatically picks up its base
-class's operators unless it defines its own. Re-declaring an operator in a
-subclass overrides the inherited one, without the word `override`.
+class's operators. Declaring an operator for the same operand type in a
+subclass overrides the inherited one, without the word `override`. For another operand type it adds an
+overload, like a [method](#overloads-of-inherited-methods). Where Lua would run another overload than the one the types
+pick, the compiler calls that one by its name, as in `money:__add__number(amount)` for `money + amount`.
 
 ### Rules for Operators
 
