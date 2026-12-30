@@ -444,6 +444,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A member of a `declare enum` without values is found when a local variable has the name of the enum, and when the enum is imported under another name.
 - In an assignment to several variables, the values are checked with what was known before it. `node, list = node.next, { node.value }` was checked as if `node` had its new value already, which gave false errors with `strict_nil` (E2001, E2006).
 - Without `strict_nil`, `typeof (count or "none")` and `text or false` in an interpolated string look at the value when the type of the left side has no `nil`. The first gave `"number"` for a missing `count`, the second failed with a concatenation error. An overload is found for such a value as well (E4046).
+- `for i in (1..3) do` runs over the range as without the parentheses. It was an error (E2031).
+- `reflect.Of(kept)` gives the entry of the enum when the variable `kept` holds an enum itself, as it does for a class. It described the table of its members.
 
 #### Classes, interfaces and annotations
 
