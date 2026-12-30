@@ -183,6 +183,17 @@ end
 The value is checked against the return type like that of a `return`, and is only evaluated when the
 condition fails. A `finally` block cannot be left by a `guard`.
 
+When a `guard` is the last statement of an `if` branch, an `else` on a later line belongs to the `if`. One on
+the line the condition ends on belongs to the `guard`:
+
+```nebra
+if isAdmin then
+    guard isActive
+else                            -- the else of the if
+    print("not an admin")
+end
+```
+
 ## Defer
 
 `defer` schedules a call for when the enclosing function exits, however it exits: at its end, through any `return`, or because it raises an error. It works like Go's `defer`:
