@@ -46,7 +46,7 @@ The **target machine** (where the produced binary runs) needs **nothing**. The f
 
 Step 3 is where the magic happens:
 
-1. A temp directory is created (`/tmp/nebra-compile-<rand>/`) and the project is built into it, like `nebra build` does.
+1. A temp directory is created (`/tmp/nebra-compile-<rand>/`) and the project is built into it, like `nebra build` does, but without the `[scripts]` of a build. When one of them writes files the program needs, run `nebra build` first.
 2. Every `.lua` file of that output and of `nebra_modules/` is written into one file, together with the lines of the `.neb` sources it was generated from.
 3. A small .NET program is generated that embeds this file and references `Nebra.Runtime.dll`, the embedded Lua wrapper located next to the running `nebra` binary.
 4. `dotnet publish` is invoked with the correct `-r <rid>` flag.
@@ -65,7 +65,7 @@ my_app: src/server/main.neb:13: boom
 
 Your bundle includes:
 
-- Every `.neb` file under `<source>/**` (compiled by the same pipeline that handles `nebra build`), and every `.lua` file that `[assets]` copies to the output. Other assets are not part of the binary; ship them next to it.
+- Every `.neb` file under `<source>/**` (compiled by the same pipeline that handles `nebra build`), and every `.lua` file that `[assets]` copies to the output. Other assets are not part of the binary; ship them next to it. As in `nebra build`, an [asset](../advanced/configuration.md#assets-table-optional) that is missing or cannot be copied is an error.
 - Every `.lua` file under `nebra_modules/<pkg>/`. A package brings its own compiled Lua; its `.neb` sources are only used for types.
 
 Modules are found the way `nebra run` finds them on disk. `require("a/b")` and `require("a.b")` look for `a/b.lua` and `a/b/init.lua`, first in the output of the project, then in `nebra_modules/`. So `import { x } from "lua-math"` compiles to `require("lua-math")` and loads `nebra_modules/lua-math/init.lua` from the binary. A module that is not in the binary is searched in Lua's normal `package.path`.

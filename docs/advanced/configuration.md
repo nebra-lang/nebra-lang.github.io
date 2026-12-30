@@ -229,11 +229,11 @@ to the project root; values are paths relative to the output root.
 ```
 
 A target that ends in `/` is a directory the file is put into. `nebra build`
-fails when an asset does not exist or cannot be read, its target lies outside
+and `nebra compile` fail when an asset does not exist or cannot be read, its target lies outside
 of the output directory, or it would write a file that the build or another
 asset writes too, such as the Lua, the declarations or the pages of
 [`generate_docs`](#generate_docs-bool-default-false). With an output directory that holds more, as `output = "."` does,
-it also fails for an asset that would replace `nebra.toml`, `nebra.lock`, a
+they also fail for an asset that would replace `nebra.toml`, `nebra.lock`, a
 source, an installed package or another asset. A `.neb` file an asset copied
 there is no source of the project.
 Directories can share a target as long as their files do not.
