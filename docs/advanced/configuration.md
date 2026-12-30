@@ -14,8 +14,8 @@ command that needs project context (`build`, `run`, `test`, `install`,
 `docs`, `compile`).
 
 The CLI walks the current directory and its ancestors looking for `nebra.toml`
-- you can run a Nebra command from anywhere inside the project tree. A
-minimal config:
+- you can run a Nebra command from anywhere inside the project tree. Paths in
+the file are relative to its directory. A minimal config:
 
 ```toml
 name = "my-project"
@@ -197,7 +197,13 @@ to the project root; values are paths relative to the output root.
 [assets]
 "assets/icon.png" = "icon.png"
 "vendor/runtime.lua" = "runtime/runtime.lua"
+"LICENSE" = "legal/"           # into the directory, under its own name
+"ui/dist" = "ui"               # a directory with everything in it
 ```
+
+A target that ends in `/` is a directory the file is put into. `nebra build`
+fails when an asset does not exist or its target lies outside of the output
+directory; `run`, `test` and `watch` warn about it and go on.
 
 ## Dependencies
 

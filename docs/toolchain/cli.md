@@ -14,6 +14,8 @@ nebra <command> [args]
 
 Run `nebra help` for a one-screen summary. The sections below are the complete reference.
 
+Commands that work on a project find it from anywhere inside of it: they look for `nebra.toml` in the current directory and then in the directories above. Paths you type stay relative to where you are, everything the project configures is relative to its `nebra.toml`. A flag or argument a command does not know is an error.
+
 ---
 
 ## `nebra init`
@@ -41,7 +43,9 @@ Scaffolds a project from a template. The spec can be:
 - A GitHub shortcut: `gh:owner/template`, `github:owner/template@v1`
 - A direct URL to a `setup.neb` file that handles prompting and file generation
 - A local `setup.neb` or `setup.lua`, such as one you are writing, run as a downloaded one would be
-- A local template directory, copied or set up through its own `setup.neb` / `setup.lua`
+- A local template directory, copied or set up through its own `setup.neb` / `setup.lua`. A copy leaves out `.git`, `nebra_modules` and the `out` at the root of the template
+
+A `setup.neb` can import modules that lie next to it.
 
 | Flag           | Description                                              |
 |----------------|----------------------------------------------------------|
@@ -63,7 +67,9 @@ Compiles the project (no args) or specific `.neb` files (with args).
 
 **Project mode** - reads `nebra.toml`, scans `<source>/**/*.neb`, writes `<output>/**/*.lua`. The configured `entry`, `target`, code section, mangle section, and rules section all apply.
 
-**File mode** - compile the given files plus an optional `nebra.toml` (auto-detected). Output lands in the project's `<output>` dir (or `out/` if no config). Useful for one-off compilation.
+**File mode** - compiles the given files and the modules they import with the settings of the project they belong to: the nearest `nebra.toml` at or above the directory the files share, or the one you name. Output lands in that project's `<output>` dir, laid out as in a build of the project. Files that belong to no project are compiled with the defaults into `out/` of the current directory. File mode runs no `[scripts]`, keeps the files of earlier builds and writes no `.d.neb` for a project, because it only sees a part of it.
+
+A file that does not exist, a configuration that cannot be read and an [asset](../advanced/configuration.md#assets-table-optional) that is missing are errors, and nothing is written.
 
 ```bash
 nebra build                          # project mode
@@ -72,7 +78,7 @@ nebra build nebra.toml src/main.neb    # explicit config
 nebra build --no-clean               # keep files from earlier builds in the output directory
 ```
 
-Pre/post-build scripts from `[scripts]` run before/after compilation.
+Pre/post-build scripts from `[scripts]` run before/after the compilation of a project.
 
 ---
 
@@ -98,7 +104,9 @@ nebra watch --debounce 150   # shorten the debounce window (ms, default 300)
 
 Compiles **and** executes via the embedded Lua 5.4 interpreter (KeraLua). State on the target machine is irrelevant - the binary brings its own Lua.
 
-Same file vs project mode as `nebra build`. Everything after `--` is passed to the running Lua script as the global `arg` table.
+Same file vs project mode as `nebra build`. In project mode the program is the project's `entry`; in file mode it is the file you name, or the one called `main.neb`, `index.neb` or `init.neb` when you name several. Everything after `--` is passed to the running Lua script as the global `arg` table.
+
+The program runs in the directory you start `nebra run` in, so relative paths in its arguments mean what you expect.
 
 ```bash
 nebra run                       # project mode, entry from nebra.toml
@@ -327,7 +335,7 @@ nebra publish                      # @<your account>/<name>
 nebra publish --scope my-org       # @my-org/<name>
 ```
 
-The request is sent as an issue to the registry through your GitHub login, and the command waits for its answer. The login is the first of: `GITHUB_TOKEN` or `GH_TOKEN`, [`nebra login`](#nebra-login--logout--whoami), the GitHub CLI's `gh auth login`. Without one it opens the prepared issue in your browser. A scope belongs to the GitHub accounts that own it: the first package published to `@name` claims it for the account or organization of that name. For an organization, publish either as a *public* member, or from one of the organization's repositories whose `nebra.toml` names the package with the scope, such as `name = "@my-org/core"`; that works for private members as well.
+The request is sent as an issue to the registry through your GitHub login, and the command waits for its answer. The login is the first of: `GITHUB_TOKEN` or `GH_TOKEN`, [`nebra login`](#nebra-login--logout--whoami), the GitHub CLI's `gh auth login`. Without one it opens the prepared issue in your browser and exits with 1, because nothing is published until you submit it there. A scope belongs to the GitHub accounts that own it: the first package published to `@name` claims it for the account or organization of that name. For an organization, publish either as a *public* member, or from one of the organization's repositories whose `nebra.toml` names the package with the scope, such as `name = "@my-org/core"`; that works for private members as well.
 
 ## `nebra unpublish [<package>]`
 
