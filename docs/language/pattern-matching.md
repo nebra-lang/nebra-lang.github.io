@@ -102,16 +102,41 @@ Match expressions also support guards and type bindings.
 
 ## Exhaustive Matching
 
-Configure exhaustive matching in `nebra.toml`:
+A match is exhaustive when every value it may see has an arm. The compiler knows all values of an enum,
+of `boolean`, of `nil` and of [literal types](types.md#literal-types), and takes a union apart into its
+members. Whether it reports a missing case is set in `nebra.toml`:
 
 ```toml
 [rules]
 exhaustive_match = "explicit"  # none, relaxed, explicit
 ```
 
-- `none` -- no exhaustiveness check
-- `relaxed` -- warn if wildcard `_` is missing
-- `explicit` -- error if not all enum variants are covered (when matching on an enum)
+- `none` - missing cases are not reported (default)
+- `relaxed` - a missing case is an error, unless there is a wildcard `_`
+- `explicit` - every case needs an arm of its own. A wildcard is allowed, but hides nothing
+
+```nebra
+local function describe(value: "on" | "off" | nil): string
+    match value                      -- error: missing case(s) for nil
+    case "on" then return "running"
+    case "off" then return "stopped"
+    end
+end
+```
+
+What counts as handled:
+
+- A value pattern handles its value, a type pattern everything of its type. `case s: string` handles
+  every string literal, `case a: Animal` every subclass of `Animal`.
+- An arm with a `when` guard handles nothing for sure, not even `case _ when ...`.
+- The values of `number`, `string`, `any` or of a class with subclasses cannot be listed. A `match`
+  statement may test some of them and does nothing for the rest. A `match` expression has to give a
+  value, so it needs a type pattern or a wildcard for them. The wildcard is enough under `explicit`
+  as well.
+
+The rule also covers `if` chains with at least one `elseif` whose conditions all test the same variable
+or field, with `is` or by comparing it with a literal, `nil` or an enum member. There `else` is the
+wildcard. A single `if`, with or without `else`, is never reported.
 
 ## Enum Matching
 
@@ -131,4 +156,4 @@ case Direction.West then print("Going west")
 end
 ```
 
-With `exhaustive_match = "explicit"`, omitting a variant is a compile error.
+With `exhaustive_match` set to `"relaxed"` or `"explicit"`, omitting a variant is a compile error.

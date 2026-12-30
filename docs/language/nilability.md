@@ -72,16 +72,8 @@ local city = user?.address?.city
 Compiles to:
 
 ```lua
-local city
-do
-    local __t = user
-    if __t ~= nil then
-        __t = __t.address
-        if __t ~= nil then
-            city = __t.city
-        end
-    end
-end
+local _t0 = user and user.address
+local city = _t0 and _t0.city
 ```
 
 ## Optional Call (`?()`)
@@ -91,7 +83,11 @@ Call a function only if it's not nil:
 ```nebra
 local result = callback?()
 local value = obj?.method?()
+
+callback?("done")                -- also as a statement
 ```
+
+The arguments are only evaluated when there is a function to call.
 
 ## Nil Coalescing (`??`)
 
@@ -152,3 +148,17 @@ y = nil                 -- allowed: the assignment ends the narrowing
 [rules]
 strict_nil = false    # true: require explicit nil handling
 ```
+
+With `strict_nil`, a value of a type without `?` may not be missing either:
+
+- A local declared without a value has to get one before it is read, on every way that leads there:
+
+  ```nebra
+  local size: number
+  if wide then size = 20 end
+  print(size)             -- error: may be read before it has a value
+  ```
+
+  A read inside a nested function is not checked, and neither is a variable a nested function assigns.
+- A field without a default value has to be assigned on every way through the constructor, also where
+  it returns early.

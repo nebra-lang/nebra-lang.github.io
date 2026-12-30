@@ -361,6 +361,7 @@ exhaustive_match = "none"     # default "none"
   where it matters.
 - **`strict_nil`** - assigning `nil` to a non-`?` variable is an
   error. See [Nilability](../language/nilability.md).
+<<<<<<< 132100f593a21dddb0c679109c0817cb7b748c29
 - **`immutable_default`** - `local x = ...` is immutable by
   default; you must spell `local mut x = ...` to allow reassignment.
 - **`deep_freeze`** - a table written as the value of a `local`
@@ -369,9 +370,24 @@ exhaustive_match = "none"     # default "none"
   [Deep Freeze](../language/variables.md#deep-freeze).
 - **`exhaustive_match`** - how strictly the compiler checks
   `if`/`elseif`/`match` chains over unions and enums:
+=======
+- **`immutable_default`** - `local x = ...`, loop variables and imported
+  names cannot be assigned to; spell `local mut x = ...` to allow it. See
+  [Mutability](../language/variables.md#mutability).
+- **`deep_freeze`** - extends immutability to the tables held by immutable
+  locals: the compiler reports assignments through them, and a table literal
+  held by one rejects new keys at runtime through a `__newindex` metatable
+  trap. Existing fields and nested tables are not protected at runtime. See
+  [Deep Freeze](../language/variables.md#deep-freeze).
+- **`exhaustive_match`** - whether a `match`, or an `if` chain with at
+  least one `elseif`, has to handle every case of the enum, union, boolean
+  or literal type it tests. See
+  [Exhaustive Matching](../language/pattern-matching.md#exhaustive-matching).
+>>>>>>> 845e50794dff381de103e5ee15c70cfb2ae8116e
     - `"none"` - no check (default)
-    - `"relaxed"` - an `else` branch counts as a catch-all
-    - `"explicit"` - every variant must have its own branch;
+    - `"relaxed"` - a missing case is an error unless a wildcard or an
+      `else` branch catches the rest
+    - `"explicit"` - every case must have its own branch; a wildcard or
       `else` is allowed but doesn't satisfy the check
 
 ## `[stdlib]` - embedded Lua declarations
