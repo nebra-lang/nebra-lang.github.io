@@ -284,6 +284,24 @@ local function sign(x: number): string      -- error: does not return on all pat
 end
 ```
 
+A `return` without a value, and a `guard` without `else`, need such a value just as the end of the function does:
+
+```nebra
+local function half(x: number): number
+    if x < 0 then return end                -- error: write the value, or declare `number?`
+    return x / 2
+end
+```
+
+Of several values, those at the end that may be `nil` can be left out:
+
+```nebra
+local function find(name: string): (number?, string?)
+    if name == "" then return nil, "no name" end
+    return #name                            -- the second value is nil
+end
+```
+
 An endless loop such as `while true do` without a `break` needs no `return` behind it. Neither does a
 `match`, or a chain of `if` and `elseif` testing one value, that handles
 [every case](pattern-matching.md#exhaustive-matching) of its type:

@@ -236,6 +236,21 @@ local tag, x, y = tagged()            -- tag: string, x/y: number
 A `...T` return may yield zero values, so - like `void` - it is exempt from the "must return a
 value" check. When captured by a single variable it collapses to `T`.
 
+How many values such a call gives is only known when the program runs. The same goes for a call typed `any`. Written last
+in a `return`, its values are taken to be enough for the places left, and only their type is checked:
+
+```nebra
+local unknown: any = tostring
+
+local function describe(value: any): (number, string)
+    return 1, unknown(value)          -- any fits the string
+end
+
+local function firstTwo(list: number[]): (number, number)
+    return table.unpack(list)
+end
+```
+
 ## Literal Types
 
 A string, number or boolean literal is a type that holds just that value, usually in a union:
@@ -405,6 +420,25 @@ end
 local function add<T>(a: T, b: T): T
     print(a + b)                -- error: T is not known to be a number
     return a
+end
+```
+
+A test tells more about such a value, and it stays a value of the type parameter. Where `value` is known to be a string, that string fits `T` as well, also through a copy of it. A string made on the spot does not, even there:
+
+```nebra
+local function trimmed<T>(value: T): T
+    if value is string then
+        print(value:upper())    -- fine, value is a string
+        return value            -- fine, and it is still a T
+    end
+    return value
+end
+
+local function shouted<T>(value: T): T
+    if value is string then
+        return value:upper()    -- error: a new string is not a T
+    end
+    return value
 end
 ```
 

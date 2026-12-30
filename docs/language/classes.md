@@ -117,6 +117,22 @@ A function written into a class from outside, `function Config:extra() end`, run
 Reading a static field through an object gives the value of the class. Assigning one that way, `config.version = "2.0"`,
 gives this one object a field of its own and leaves the class as it is, so it is a warning (E407A).
 
+A field may hold a function. It is not a method, so it is called with `.`, unless its first parameter takes the
+object:
+
+```nebra
+class Button
+    text = "OK"
+    onClick: (number) -> nil = function(count) print(count) end
+    onShow: (Button) -> nil = function(button) print(button.text) end
+end
+
+local button = new Button()
+button.onClick(1)     -- 1
+button:onShow()       -- OK
+-- button:onClick(1)  -- warning: the function would get the button as its number
+```
+
 ## Names of Members
 
 All members of a class share one table with the names of the classes it extends, so a name stands for one
@@ -883,6 +899,32 @@ A value of a type parameter has the extensions of its bound, operators included.
 ### Getters
 
 `get name(): T` adds a read-only property. An extension cannot declare a setter.
+
+What is read from a map by a name the map takes as a key is that key, so a getter for `{ [string]: number }` or
+`table` is never read from a map, and the compiler warns about it (`W4098`). Declare a method instead. Getters
+work on maps with other keys, and `table` getters on lists and objects:
+
+```nebra
+extend { [string]: number }
+    function total(): number
+        local sum = 0
+        for _, value in pairs(self) do sum = sum + value end
+        return sum
+    end
+end
+
+extend { [number]: string }
+    get isEmpty(): boolean
+        return next(self) == nil
+    end
+end
+
+local prices: { [string]: number } = { bread = 2, milk = 1 }
+local names: { [number]: string } = {}
+print(prices:total())       -- 3
+print(prices.total)         -- nil, there is no key "total"
+print(names.isEmpty)        -- true
+```
 
 ### Operators
 

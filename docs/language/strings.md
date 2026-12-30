@@ -74,6 +74,20 @@ This compiles to `"Hello " .. tostring(name) .. 1`, so the other side may be a v
 an object, or `nil`, which gives `"Hello nil"` also with [`strict_nil`](./nilability.md#strict-nil-mode). An object on
 the left whose class has an `operator +` decides itself, and `..` only takes strings and numbers, as in Lua. Without a
 string on either side `+` adds numbers. That includes two values typed `any`: give one of them the type `string`, or use `..`.
+
+A value that may be a number as well, such as `number | string`, does not count as a string: `+` adds it like Lua does,
+and a warning (`W2051`) says so.
+
+```nebra
+local function next(value: number | string)
+    return value + 1                    -- warning: 6 for 5 and for "5", an error for "a"
+end
+
+local function label(value: number | string)
+    return "no. " + value + 1           -- joined, "no. 51" for 5
+end
+```
+
 [`concat_operator`](../advanced/configuration.md#code---codegen-tweaks) chooses another symbol or turns this off.
 
 ## Methods of Strings

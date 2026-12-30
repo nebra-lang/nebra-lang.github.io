@@ -125,9 +125,16 @@ local color: Color = Green              -- Color.Green
 local function paint(color: Color): nil
 end
 
+class Board
+    operator [](color: Color): string return "cell" end
+    operator *(color: Color): string return "mixed" end
+end
+local board = new Board()
+
 paint(Blue)                             -- an argument
 color = Red                             -- an assignment to a typed target
 print(color == Green)                   -- a comparison with an enum value
+print(board[Red], board * Blue)         -- an operator declared to take the enum
 
 local function name(status: HttpStatus): string
     return match status

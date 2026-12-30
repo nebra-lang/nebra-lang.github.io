@@ -112,7 +112,8 @@ Every use of a symbol, wherever it is written:
 - **Extensions**: the methods, getters and operators of an `extend` block. One without a
   side of its own has that of the block.
 
-A method or constructor with several overloads can be called when one of them is available. The
+A function, method, operator or constructor with several overloads can be used when one of them is
+available. Arguments that only an overload of another side takes are reported as a use of that side. The
 side of a member holds for the classes that inherit it, unless they declare the
 member again.
 

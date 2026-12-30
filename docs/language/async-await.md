@@ -52,6 +52,9 @@ end
 
 The callback is left out of the call, since `await` passes it. The arguments before it are checked as in any other call, and optional ones can be left out too: Nebra puts the callback into its own parameter. When the last argument is a call that gives more results than there are parameters, the further ones are dropped, as in a call without `await`.
 
+A value of a union type can be awaited when each of its types can, and gives the result of any of them. The callback
+needs one place, so the functions have to take the same number of parameters before it (E2050).
+
 `await` is an expression like a call, so it can stand in conditions, arguments, tables and loops. Written last in a list it gives all of its values, elsewhere the first one:
 
 ```nebra

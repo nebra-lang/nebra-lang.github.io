@@ -117,14 +117,17 @@ local counter = {
 counter:bump(3)
 ```
 
-Calling a table field with `:` when it has no `self` parameter is a warning, because Lua passes the
-receiver anyway and every declared parameter ends up shifted by one:
+Lua passes the receiver of `:` to whatever it calls. Calling a function held by a field with `:` is therefore a
+warning when the function has no parameter for it, because every declared parameter ends up shifted by one.
+This holds for the fields of tables, classes and interfaces alike:
 
 ```nebra
 local t = { function greet(name: string) print(name) end }
 t:greet("world")    -- warning: 'greet' declares no 'self' parameter
 t.greet("world")    -- fine
 ```
+
+A first parameter that is called `self`, or whose type takes the receiver, is the place for it.
 
 ### Empty Table
 

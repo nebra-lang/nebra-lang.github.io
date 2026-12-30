@@ -80,9 +80,10 @@ can be assigned to again. Both work on every target: see [Lua targets](../gettin
 `deep_freeze = true` extends the immutability of a variable to the table it holds. It is made of two
 checks, and neither copies or wraps the table:
 
-- **When compiling**, nothing can be assigned through an immutable local: not to its fields, not to
+- **When compiling**, nothing can be assigned through an immutable variable: not to its fields, not to
   the fields of a table inside of it, and not to those of a class instance. Declare the variable with
-  `local mut` to write to what it holds.
+  `local mut` to write to what it holds. With `immutable_default` this includes the variables of `for` loops:
+  copy one into a `local mut` to change the object it holds.
 - **At runtime**, a table literal assigned to an immutable local rejects new keys with "attempt to
   modify frozen table", also when it is reached through another variable.
 
@@ -97,7 +98,25 @@ alias.a = 3            -- not noticed, 'a' exists
 alias.inner.c = 3      -- not noticed, only the outer table is frozen
 ```
 
-Methods may still change the object they are called on, and a function that receives the table may
+An imported name counts as its module declares it, also behind the name of the whole module. What an exported
+`local mut` holds may be changed, and static fields of an imported class can be assigned as in its own module:
+
+```nebra
+-- settings.neb
+export local defaults = { width = 80 }
+export local mut current = { width = 80 }
+
+-- main.neb
+import { defaults, current } from "./settings"
+import * as settings from "./settings"
+
+defaults.width = 100            -- compile error
+settings.defaults.width = 100   -- compile error
+current.width = 100             -- fine
+```
+
+The compiler only follows variables. It does not know what a call returns, what a parameter was given, or whether
+a declaration file describes a frozen table, so it reports nothing there. Methods may still change the object they are called on, and a function that receives the table may
 change its existing fields. `rawset` and library functions such as `table.insert` are not stopped on
 every Lua version.
 

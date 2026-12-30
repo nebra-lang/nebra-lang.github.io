@@ -172,3 +172,11 @@ With `strict_nil`, a value of a type without `?` may not be missing either:
   A read inside a nested function is not checked, and neither is a variable a nested function assigns.
 - A field without a default value has to be assigned on every way through the constructor, also where
   it returns early.
+
+An entry of a map is removed by assigning `nil`, as in Lua, although the type of its values does not allow it:
+
+```nebra
+local ages: { [string]: number } = { ann = 36, ben = 41 }
+ages.ann = nil            -- removes the entry
+ages["ben"] = nil         -- the same
+```

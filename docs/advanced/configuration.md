@@ -423,8 +423,9 @@ exhaustive_match = "none"     # default "none"
   names cannot be assigned to; spell `local mut x = ...` to allow it. See
   [Mutability](../language/variables.md#mutability).
 - **`deep_freeze`** - extends immutability to the tables held by immutable
-  locals: the compiler reports assignments through them, and a table literal
-  held by one rejects new keys at runtime through a `__newindex` metatable
+  locals and loop variables, also where another module imports the local: the
+  compiler reports assignments through them, and a table literal held by such
+  a local rejects new keys at runtime through a `__newindex` metatable
   trap. Existing fields and nested tables are not protected at runtime. See
   [Deep Freeze](../language/variables.md#deep-freeze).
 - **`exhaustive_match`** - whether a `match`, or an `if` chain with at

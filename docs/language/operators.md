@@ -40,6 +40,21 @@ description: "Arithmetic, comparison, logical, bitwise, increment and decrement,
 | `or`     | Logical OR  |
 | `not`    | Logical NOT |
 
+As in Lua, `a and b` gives `a` when that is `nil` or `false` and `b` otherwise, and `a or b` gives `a` unless it is
+`nil` or `false`. The type follows that: only the part of `a` that can be the result is in it.
+
+```nebra
+local function isBig(count: number): boolean return count > 3 end
+
+local size = isBig(5) and "big"          -- false | string
+if size then print(size:upper()) end     -- BIG
+local label = isBig(1) and "big" or "small"    -- string
+local width: number? = nil
+local half = width and width / 2         -- number | nil
+```
+
+`cond and a or b` gives `b` as well when `a` is `nil` or `false`.
+
 ### String & Other
 
 | Operator | Description       |
@@ -121,7 +136,8 @@ local name = user?.name ?? "Anonymous"
 local port = config.port ?? 8080
 ```
 
-The right operand is only evaluated when it is needed. This compiles to `left or right` where `left` cannot be `false`,
+The result has the type of `left` without `nil`, or of `right`; after a test told that `left` is `nil`, that of `right`
+alone. The right operand is only evaluated when it is needed. This compiles to `left or right` where `left` cannot be `false`,
 and to an `if` on a local variable otherwise.
 
 ## Non-Nil Assertion (`!`)
@@ -198,7 +214,7 @@ local count, name = readEntry() as (number, string)
 
 ## Configurable Concat Operator
 
-`+` joins text when the type of one side is a string. `concat_operator` in the config names another symbol for this:
+`+` joins text when the type of one side is a string, and not when it may be a number as well. `concat_operator` in the config names another symbol for this:
 
 ```nebra
 local msg = "Hello" + " " + "World"  -- compiles to .. in Lua
