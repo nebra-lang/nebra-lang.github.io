@@ -156,7 +156,7 @@ move(1, 2, 3, 4)            -- error: one argument too many
 
 A parameter may be left out when it has a default value, when every parameter from it on may be `nil`, or when it has
 no type. An argument beyond the last parameter is an error, unless the function takes `...` or its last
-parameter is `any` or has no type. So functions without annotations take what they do in Lua:
+parameter is `any` or has no type. So functions with parameters without a type take what they do in Lua:
 
 ```nebra
 local function log(message, level)
@@ -166,6 +166,17 @@ end
 log("started")              -- level is nil
 log("stopped", "warn", 5)   -- 5 is dropped, as in Lua
 ```
+
+A function without parameters takes no arguments, although Lua would drop them:
+
+```nebra
+local function refresh() end
+
+refresh(5)                  -- error: this function takes 0 argument(s), but 1 were supplied
+```
+
+Give it `...` where callers pass something it does not need. A function without parameters can still be passed to code
+that calls it with some, such as a callback.
 
 With [`allow_any = false`](../advanced/configuration.md#rules---type-safety-knobs) every parameter needs a type.
 

@@ -41,6 +41,9 @@ Additional fields are rejected through a variable as well, also when its type is
 
 A field may carry several rules, and all of them have to hold. On an optional field they apply when it has a value. The length of a string counts bytes, like `#` in Lua.
 
+`min` and `max` can be given by their place or by their name, each once: `@range(5, max = 10)` is `@range(5, 10)`, and
+`@range(5, min = 2)` is an error.
+
 Only these rules can be written on the fields of a contract, not your own annotations.
 
 ## When rules are checked

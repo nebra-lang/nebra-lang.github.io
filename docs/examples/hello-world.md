@@ -134,8 +134,9 @@ error[E2001]: expected 'string', but got 'string | nil'
   |           ^^^^^^^^^^^
 ```
 
-Strict-nil mode is off by default so that existing Lua compiles unchanged. Turning it on is the
-single highest-value flag in `nebra.toml` for a codebase you intend to maintain.
+Strict-nil mode is off by default, since code coming from Lua rarely checks every value that may be
+`nil`. Turning it on is the single highest-value flag in `nebra.toml` for a codebase you intend to
+maintain.
 
 ## Next
 

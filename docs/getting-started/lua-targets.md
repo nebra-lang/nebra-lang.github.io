@@ -47,6 +47,17 @@ Nebra knows the standard library of all targets together and does not rebuild it
 have, such as `math.pow` in Lua 5.4 or `string.pack` in Lua 5.1, is no error of the compiler and `nil` when the
 program runs. `table.unpack` and `unpack` are the exception: either one works on every target.
 
+A program can still put a function of its own in the place of one of the library, as compatibility code for several
+versions of Lua does:
+
+```nebra
+if not table.unpack then table.unpack = unpack end
+```
+
+A file that assigns `unpack` or `table.unpack` reads that name as Lua does, so the condition above holds on Lua 5.1, and the
+other files of the program use what it assigned. With another [`index_base`](../advanced/configuration.md) than 1,
+`ipairs` is a function of each file, so assigning it only changes the file that does.
+
 ## Limits of Lua
 
 Lua allows 200 local variables in a function, and Lua 5.1 and LuaJIT let a function use 60 variables of the code
@@ -102,10 +113,10 @@ end
 
 ## The standard library
 
-Nebra does not replace functions of the standard library, and it does not check them against the target: the same declarations are used for all of them. Calling a function your runtime does not have compiles, and fails when the program runs. This lets you pick one at runtime:
+Nebra does not add functions to the standard library, and it does not check them against the target: the same declarations are used for all of them. Calling a function your runtime does not have compiles, and fails when the program runs. This lets you pick one at runtime:
 
 ```nebra
-local values = { (table.unpack or unpack)(list) }
+local load = loadstring or load
 ```
 
 The documentation your editor shows for a function names the versions that have it. These are the ones that differ:
@@ -128,6 +139,24 @@ The documentation your editor shows for a function names the versions that have 
 "compat" means that the function is there when Lua was built with its compatibility options, as its makefile does. The Lua 5.4 inside of `nebra run`, `nebra test` and `nebra compile` is built without them.
 
 To have the compiler report functions your runtime lacks, name them in [`[stdlib] disabled`](../advanced/configuration.md#stdlib---embedded-lua-declarations).
+
+### The environment
+
+Since Lua 5.2, globals are fields of the table in the variable `_ENV`, and a variable or parameter of this name gives the
+code beneath it other ones. Nebra keeps such a variable as it is written, with [`[mangle]`](../advanced/configuration.md#mangle---symbol-name-mangling)
+as well, and the code it adds itself does not depend on what the table holds:
+
+```nebra
+local out = print
+do
+    local _ENV = { limit = 5 }
+    out(_ENV.limit, os)              -- 5   nil
+end
+```
+
+The compiler does not know the fields of `_ENV` as names: write `_ENV.limit`, as `limit` alone is not declared
+(`E1002`). In Lua 5.1 and LuaJIT, `_ENV` is a name like any other and `os` stays what it was; there, `setfenv` changes the
+globals of a function.
 
 ## Choosing a target
 

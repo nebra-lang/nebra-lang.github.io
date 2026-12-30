@@ -45,7 +45,7 @@ end
 - `params` declares the arguments by name (see [Arguments](#arguments)).
 - `apply(target, args)` receives the declaration and the validated arguments, and returns [what takes its place](#what-apply-returns).
 
-The `annotation` table is read by the compiler and never runs, so everything in it is written as a literal.
+The `annotation` table is read by the compiler and never runs, so everything in it is written as a literal. It has no entries other than these.
 
 An annotation file is checked like any other file: a type error, an unknown name or a mistake in its `annotation` table is reported with its line, and ends the build. It cannot use annotations itself, and it knows only the standard library, the `ir` helpers and the modules it imports: the `globals` of the project describe a host the annotation does not run in. It is always compiled for Lua 5.4 with a 1-based index, whatever `target` and `index_base` the project uses.
 
@@ -117,7 +117,7 @@ Each entry of `params` describes one argument:
 | `default` | The value of an argument that is left out. |
 | `required` | An argument has to be given unless this is `false` or there is a `default`. |
 
-An argument is a literal: a string, a number, `true`, `false`, `nil` or a table of literals. A table is either a list (`{ "a", "b" }`) or has a name for each value (`{ min = 1, max = 5 }`). A name or a calculation is an error, since nothing has a value yet when annotations run. `nil` counts as left out.
+An argument is a literal: a string, a number, `true`, `false`, `nil` or a table of literals. A table is either a list (`{ "a", "b" }`) or has a name for each value (`{ min = 1, max = 5 }`). A name or a calculation is an error, since nothing has a value yet when annotations run. `nil` counts as left out. An argument the annotation does not declare is an error (`E500A`), and so is one given twice (`E4066`), as in `@log("work", message = "work")`.
 
 ```lua
 -- annotations/Column.neb
@@ -220,7 +220,7 @@ error[E500C]: Annotation '@log' returned malformed IR: `expression` of a ExprStm
 An error raised by `apply` is reported there as well, with the line of the annotation file:
 
 ```
-error[E500B]: Annotation '@log' failed: annotations/log.neb:9: attempt to index a nil value (field 'message')
+error[E500B]: Annotation '@log' runtime error: annotations/log.neb:9: attempt to index a nil value (field 'message')
 ```
 
 ---
@@ -268,7 +268,7 @@ What an annotation prints appears on the standard error output while compiling, 
 
 ## Compiler builtins
 
-A small set of annotations is recognised directly by the compiler. They don't go through annotation files, can't be redefined, and don't need an `annotations` entry in `nebra.toml`. Their arguments and targets are checked like those of any other annotation. They change compile-time behaviour rather than IR.
+A small set of annotations is recognised directly by the compiler. They don't go through annotation files, can't be redefined, and don't need an `annotations` entry in `nebra.toml`. Their arguments and targets are checked like those of any other annotation. Each of those with a `template` is written once on a declaration. They change compile-time behaviour rather than IR.
 
 - `@side(client | server | shared)` - multiplayer-sandbox execution-side scoping for declarations. See [Sides](./sides.md) for the full mental model.
 - `@reflectable` - records a class, interface, enum, function or variable for [reflection](./reflection.md) under `mode = "annotated"`.

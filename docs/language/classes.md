@@ -838,7 +838,7 @@ print("hello" << 3)         -- lohel
 ```
 
 A number literal can be read from directly: `1.hour` and `1.5.min` read the getters of `1` and
-`1.5`. A decimal number always needs digits after its dot, so `1.` is not a number.
+`1.5`. A dot with nothing of the kind behind it belongs to the number: `1.` is `1.0`, as in Lua.
 
 Every use lowers at compile time to a plain call of a local function, such as
 `__ext_PrimitiveNumber_get_hour(1)`. Extensions therefore work on **every** type, including
