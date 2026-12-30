@@ -26,7 +26,7 @@ Scaffolds a new Nebra project in the current directory. Creates:
 - `src/` and `out/` directories
 - `.gitignore` with `out/` and `nebra_modules/` pre-listed
 
-Refuses to overwrite an existing `nebra.toml`.
+Refuses to overwrite an existing `nebra.toml`. When one of the files or directories cannot be created, none of them is left behind.
 
 ```bash
 mkdir my-app && cd my-app
@@ -431,7 +431,7 @@ Converts a project of the old `lux` toolchain, as Nebra was called before, in th
 - The names of these files, `lux_modules`, `lux:test`, `__lux*`, the environment variables of the tool such as `LUX_HOME`, and calls such as `lux build` are replaced in text files. In Lux, Lua, JavaScript, TypeScript and Python files, file names are only replaced in strings and comments, so a field `sensor.lux` stays. In other files, such as Markdown, every word that ends with `.lux` counts as a file name.
 - The output directory, `lux_modules/`, `node_modules/`, `bin/`, `obj/` and symbolic links are left alone. Links are listed, so you can check them.
 
-Nothing is changed when a file would be overwritten or an earlier backup is still there. Delete `lux_modules/` and run `nebra install` afterwards.
+Nothing is changed when a file would be overwritten, an earlier backup is still there, or `lux.toml` cannot be read, since it says where the output directory is. When a file cannot be written, the changes made so far are undone. In all these cases the exit code is 1. Delete `lux_modules/` and run `nebra install` afterwards.
 
 ---
 
