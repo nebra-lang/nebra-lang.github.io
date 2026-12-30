@@ -156,15 +156,10 @@ would say.
 | Completion | Scope-aware symbols, class and interface members, and primitive type names inside annotations. Where a value of a known type is expected (an annotated local, an argument, an assignment, a `return`, `==`, a `match` case, or a field or element of a table literal written for a known type), what fits comes first: the members of an expected enum, written as the [shorthand](../language/enums.md#member-shorthand), then the values and functions of that type |
 | Signature help | Parameter hints while you type a call, including overloads |
 | Go to definition | Across files and across packages, including into `.d.neb` declarations |
-<<<<<<< 96ba4b95ee4d340010f9826c11bedcf647c7b5d7
-| Find references | Whole-workspace symbol usage |
+| Find references | Every use in the whole workspace, of variables, functions, types and members, also under the name an import gives them |
 | Go to type definition | From a value to the class, interface or enum it has as its type |
 | Go to implementation | From an interface, class or method to what implements, extends or overrides it |
-| Rename | Symbol-aware rename across the workspace. Names from the standard library, declaration files and installed packages cannot be renamed |
-=======
-| Find references | Every use in the whole workspace, of variables, functions, types and members, also under the name an import gives them |
 | Rename | Renames variables, functions, types, type parameters, labels and members in every file, see [below](#rename) |
->>>>>>> 84abccf7707c030a1c1cdc51a1bd70c62bafdae1
 | Document symbols | Outline view and breadcrumb navigation |
 | Workspace symbols | Search for a declaration by name in the whole project |
 | Highlights | The other uses of the name under the cursor in the file |
