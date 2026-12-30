@@ -196,10 +196,16 @@ end
 
 ### Annotations at runtime
 
-Annotations are compile-time, but Nebra preserves them in the registry in a
-simplified, runtime-readable form (`{ name, args }`):
+Annotations run while compiling, but the registry keeps a readable form of each
+(`{ name, args }`). `args` is what [`apply`](./annotations.md#what-apply-receives) received: a value
+for every parameter by its name, whether it was written with the name or without, and the
+defaults of those left out.
 
 ```nebra
+@route("/plugins")
+class Plugin
+end
+
 local info = reflect.get("main::Plugin")
 if reflect.hasAnnotation(info, "route") then
     local a = reflect.annotation(info, "route")
@@ -209,6 +215,12 @@ for _, a in ipairs(reflect.annotationsOf(info)) do
     print(a.name)
 end
 ```
+
+This works on classes, interfaces, enums, top-level functions and variables, and on the fields,
+methods and enum members a descriptor lists. The arguments of annotations the compiler knows itself, such as
+`@reflectable` and `@side`, are kept as they are written. An annotation that
+leaves [one of its own name](./annotations.md#the-ir-helpers) behind with `ir.annotation` is listed
+with the arguments given there, and one that removes its target is not listed anywhere.
 
 ---
 
@@ -230,7 +242,7 @@ fully typed:
   instance; static fields are read through `ref`. Private members are not listed.
 - **`InterfaceInfo`** - like a class but **erased at runtime**, so no `ref`;
   `bases` holds the base-interface ids.
-- **`EnumInfo`** - `members` (`{ name, value }`) plus `ref` (the enum table).
+- **`EnumInfo`** - `members` (`{ name, value, annotations }`), `annotations`, plus `ref` (the enum table).
 - **`FunctionInfo`** / **`VariableInfo`** - `params`/`returns` and `type`
   respectively; `ref` is the function itself, or a getter closure for a variable. Overloads share
   one entry, which describes the first of them; its `ref` picks the one that fits the arguments.

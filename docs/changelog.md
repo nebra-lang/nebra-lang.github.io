@@ -262,6 +262,10 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - An annotation on a function with `try` keeps the `catch`.
 - An annotation file or a file of `globals` that cannot be read is reported. It was passed over.
 - Annotations keep the bytes of a string that is not valid UTF-8, such as `"\xff"`, in their arguments and in the code they are given. They became replacement characters.
+- Annotations can be read while the program runs, as [Annotations at runtime](advanced/reflection.md#annotations-at-runtime) says: `reflect.annotationsOf`, `reflect.annotation` and `reflect.hasAnnotation` tell about every annotation of a class, interface, enum, function or variable and of their members, with the arguments `apply` received. They only found those of the compiler and those an annotation had added.
+- A parameter or variable named like its class or the base class, such as `constructor(node: number)` in `class node`, no longer breaks the constructor and `super`. The same goes for classes called `t`, `k` or `v` with an `operator []`, and for a variable called `rawset`.
+- `@side` counts for each overload of a constructor, for constructors a class inherits, and for the methods, getters and operators of an `extend` block. They could be used from a file of the other side. ([Sides](advanced/sides.md))
+- Annotations in the project's own declaration files are checked like those in its sources. A misspelled `@side(sever)` or an unknown annotation went unnoticed there.
 - A syntax error in a file listed under `globals` is the only error reported, not every use of what the file declares.
 - `@side(client, server)` can be used everywhere, and modules that run on both sides can be imported by both.
 

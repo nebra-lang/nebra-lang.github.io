@@ -109,8 +109,10 @@ Every use of a symbol, wherever it is written:
   parameter they come from its bound. The getter and the setter of a property
   are checked on their own: reading needs the one, assigning the other.
 - **Operators**: `a + b`, `#a`, `a[key]`, `a(...)` and the others a class declares.
+- **Extensions**: the methods, getters and operators of an `extend` block. One without a
+  side of its own has that of the block.
 
-A method with several overloads can be called when one of them is available. The
+A method or constructor with several overloads can be called when one of them is available. The
 side of a member holds for the classes that inherit it, unless they declare the
 member again.
 
