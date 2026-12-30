@@ -152,11 +152,11 @@ would say.
 | Feature | Notes |
 |---------|-------|
 | Diagnostics | Errors and warnings as you type, with the same codes and help text the CLI prints |
-| Hover | Inferred type of any expression, resolved signatures, and your `---` doc comments |
-| Completion | Scope-aware symbols, class and interface members, and primitive type names inside annotations. Where a value of a known type is expected (an annotated local, an argument, an assignment, a `return`, `==`, a `match` case, or a field or element of a table literal written for a known type), what fits comes first: the members of an expected enum, written as the [shorthand](../language/enums.md#member-shorthand), then the values and functions of that type |
+| Hover | Inferred type of any expression, resolved signatures, and your `---` doc comments. On a call of an [overloaded function](../language/functions.md#overloading), the overload the call picks |
+| Completion | Scope-aware symbols, class and interface members, and primitive type names inside annotations. Names other files and installed packages export are offered as well and imported when you pick them, those of a [`declare module`](../language/declarations.md#declaring-modules) included, and paths of modules inside of `import`. Where a value of a known type is expected (an annotated local, a default, an argument, an assignment, a `return`, `==`, `??`, a `match` case, or a field or element of a table literal written for a known type), what fits comes first: the members of an expected enum, written as the [shorthand](../language/enums.md#member-shorthand), then the values and functions of that type |
 | Signature help | Parameter hints while you type a call, including overloads |
-| Go to definition | Across files and across packages, including into `.d.neb` declarations |
-| Find references | Every use in the whole workspace, of variables, functions, types and members, also under the name an import gives them |
+| Go to definition | Across files and across packages, including into `.d.neb` declarations. A call leads to the overload it picks, the path of an import to the module |
+| Find references | Every use in the whole workspace, of variables, functions, types and members, also under the name an import gives them. The overloads of a function share one name, so their uses are listed together |
 | Go to type definition | From a value to the class, interface or enum it has as its type |
 | Go to implementation | From an interface, class or method to what implements, extends or overrides it |
 | Rename | Renames variables, functions, types, type parameters, labels and members in every file, see [below](#rename) |
@@ -166,7 +166,7 @@ would say.
 | Semantic tokens | Type-aware highlighting that plain regex grammars cannot do |
 | Inlay hints | Inferred types of locals and parameter names of calls |
 | Code lens | Buttons that run a test, a suite or all tests of a file |
-| Call hierarchy | What calls a function and what it calls |
+| Call hierarchy | What calls a function and what it calls, with constructors, getters and setters, for the overload under the cursor. Calls through an interface or a base class count for the methods that implement or override it |
 | Type hierarchy | The base types and subtypes of a class or interface |
 | Folding and selection | Fold blocks, and grow the selection from an expression to the block around it |
 | Quick fixes | See [below](#quick-fixes-and-refactorings) |
@@ -176,12 +176,12 @@ would say.
 
 A quick fix is offered on the error it solves:
 
-- import a name another file or an installed package exports, or export it there
-- implement the missing members of an interface or abstract class
+- import a name another file or an installed package exports or a `declare module` declares, or export it there
+- implement the missing members of an interface or abstract class; the values of its fields and the bodies of its methods are yours to write
 - make a class `abstract` that declares an abstract method
 - add or remove `override`
 - make a local `mut`
-- change an annotation to the type the value has
+- change the annotation of a local to the type its value has
 - call a method with `:` instead of `.`
 - handle a value that can be `nil` with `?.` or `!`
 
@@ -203,9 +203,11 @@ does something, such as printing or setting a global.
 ### Rename
 
 A rename changes every place that has to change with it: the overrides of a method and the interface
-it implements, the keys of the tables written for an interface, the names in imports. The program
-means the same afterwards. The server compiles the renamed program before it answers, and where it
-cannot be sure of that it refuses and says why, for example:
+it implements, the keys of the tables written for an interface, the names in imports, every overload
+of a function, and the names in the `@param`, `@return`, `@field` and `@generic` lines of
+[doc comments](../toolchain/doc-comments.md). The program means the same afterwards. The server
+compiles the renamed program before it answers, and where it cannot be sure of that it refuses and
+says why, for example:
 
 - the new name is a keyword, or it is taken where the name is used
 - the name belongs to a package, to the standard library or to a `declare`
