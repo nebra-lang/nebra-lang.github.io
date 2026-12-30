@@ -355,11 +355,14 @@ exhaustive_match = "none"     # default "none"
   held by one rejects new keys at runtime through a `__newindex` metatable
   trap. Existing fields and nested tables are not protected at runtime. See
   [Deep Freeze](../language/variables.md#deep-freeze).
-- **`exhaustive_match`** - how strictly the compiler checks
-  `if`/`elseif`/`match` chains over unions and enums:
+- **`exhaustive_match`** - whether a `match`, or an `if` chain with at
+  least one `elseif`, has to handle every case of the enum, union, boolean
+  or literal type it tests. See
+  [Exhaustive Matching](../language/pattern-matching.md#exhaustive-matching).
     - `"none"` - no check (default)
-    - `"relaxed"` - an `else` branch counts as a catch-all
-    - `"explicit"` - every variant must have its own branch;
+    - `"relaxed"` - a missing case is an error unless a wildcard or an
+      `else` branch catches the rest
+    - `"explicit"` - every case must have its own branch; a wildcard or
       `else` is allowed but doesn't satisfy the check
 
 ## `[stdlib]` - embedded Lua declarations
