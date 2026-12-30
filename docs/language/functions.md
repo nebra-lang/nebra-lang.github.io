@@ -71,9 +71,24 @@ local late = makeShape()        -- fine
 Function bodies, method bodies and closures run later and may use any of these definitions; only
 code that runs right away, including static field defaults and the class a class extends, has to
 come after what it uses. The check follows the functions, constructors, methods, getters, setters and
-operators such code calls. A function that is only stored or passed on, such as an event handler,
-does not count as called. A `local` is different: like in Lua, it exists from the statement after its
+operators such code calls, also a function kept in a variable or a table of the same block, unless something else is
+assigned over it. A function that is only stored or passed on, such as an event handler,
+does not count as called, nor does a method Lua calls by itself, such as `__tostring` for `print`. A `local` is
+different: like in Lua, it exists from the statement after its
 declaration on, and nothing above can use it. See [Scope](variables.md#scope).
+
+A name that exists around a block wins over a function, class or enum the block defines further down. Until its
+definition has run, the name means the outer one, as in Lua:
+
+```nebra
+local function label(): string return "outer" end
+
+do
+    print(label())              -- outer
+    local function label(): string return "inner" end
+    print(label())              -- inner
+end
+```
 
 ## Method Syntax
 

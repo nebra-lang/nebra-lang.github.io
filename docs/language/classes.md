@@ -122,7 +122,8 @@ class Config
 end
 ```
 
-A default is evaluated for every new instance, so `items: string[] = {}` gives each its own list. A static
+A default is evaluated for every new instance, so `items: string[] = {}` gives each its own list. There is no `self` in
+it yet (`E2013`), also not that of a method around the class; keep that one in a local variable. A static
 field is read and written through the class: `Config.version`. Using a field, property or static member that
 way when only instances have it is an error.
 

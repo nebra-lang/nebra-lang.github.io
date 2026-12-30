@@ -84,7 +84,8 @@ Everywhere else a contract costs nothing at runtime. What a field is tested for 
 
 ## Extending
 
-A contract can extend contracts and interfaces. A table for it has the fields of all of them:
+A contract can extend contracts and interfaces. A table for it has the fields of all of them, and a field declared again
+has to fit the [type it had](./interfaces.md#interface-inheritance) (`E40B5`):
 
 ```nebra
 contract Named

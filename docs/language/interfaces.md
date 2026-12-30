@@ -106,6 +106,21 @@ end
 
 A class, an enum or a [contract](./contracts.md) cannot be extended by an interface (E406B).
 
+An interface may declare a member again, with a type that fits the one it extends: `kind: "circle"` for
+`kind: string`, or a method with a narrower result. Any other type is an error (`E40B5`), and so are two extended
+interfaces that disagree about a member. The same goes for contracts, and for `declare interface` blocks of the same
+name, which are merged:
+
+```nebra
+interface Named
+    name: string
+end
+
+interface Numbered extends Named
+    name: number                 -- error E40B5
+end
+```
+
 ## Implementing Interfaces
 
 Classes declare which interfaces they implement:
