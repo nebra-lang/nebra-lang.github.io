@@ -64,7 +64,7 @@ Started in a directory with a `nebra.toml`, the REPL takes the rules of the proj
 | `declare host: string`                     | ✅ (compile-time only)     |
 | `import { x } from "..."`                  | ❌ creates a chunk-local; re-import per input |
 
-If you want a value to survive, drop the `local`. The REPL's header reminds you of this. A name that is declared again replaces the earlier one; objects and classes made with the earlier one keep it. An input that fails declares nothing.
+If you want a value to survive, drop the `local`. The REPL's header reminds you of this. A name that is declared again replaces the earlier one, with all its overloads, and so does a method, a getter or an operator that an `extend` block declares again for the same type. Objects, classes and extensions made with the earlier one keep it. An input that fails declares nothing.
 
 In strict-mode projects, `x = 5` would normally fail a static check (undeclared symbol). Inside the REPL, the compiler flips to **REPL mode**: undeclared names are auto-treated as `any`-typed globals so you can iterate without fighting the type checker. The Lua runtime then resolves them naturally via globals.
 
@@ -82,7 +82,7 @@ Lines that start with `:` are interpreted by the REPL, not the compiler:
 | `:reset`         | Drop everything defined so far; within an unfinished input, drop only that input |
 | `:load <path>`   | Run a `.neb` file in this session                      |
 
-`:load` is the quickest way to bring a bunch of definitions into the session: write them in a file, then iterate at the prompt. Its classes, enums, interfaces, functions and exports are available afterwards, and its imports are resolved from its own directory. Loading the file again replaces what it declared. Example:
+`:load` is the quickest way to bring a bunch of definitions into the session: write them in a file, then iterate at the prompt. Its classes, enums, interfaces, functions and exports are available afterwards, and its imports are resolved from its own directory. Loading the file again replaces what it declared, while classes that extend one of the earlier version keep that one. When it has an error, the earlier version stays. Example:
 
 ```text
 nebra> :load examples/scratch.neb
