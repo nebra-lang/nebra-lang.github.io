@@ -140,7 +140,7 @@ The documentation your editor shows for a function names the versions that have 
 | `bit32` | no | yes | compat | no | no |
 | `bit`, `jit`, `ffi` (after `ffi = require("ffi")`) | no | no | no | no | yes |
 
-"compat" means that the function is there when Lua was built with its compatibility options, as its makefile does. The Lua 5.4 inside of `nebra run`, `nebra test` and `nebra compile` is built without them. Everything else of Lua 5.4 is there on every system, `io.popen` included.
+"compat" means that the function is there when Lua was built with its compatibility options, as its makefile does. The Lua 5.4 inside of `nebra run`, `nebra test` and `nebra compile` is built without them, but adds [what the target of the project has](#running-code-for-an-older-target). Everything else of Lua 5.4 is there on every system, `io.popen` included.
 
 To have the compiler report functions your runtime lacks, name them in [`[stdlib] disabled`](../advanced/configuration.md#stdlib---embedded-lua-declarations).
 
@@ -182,6 +182,23 @@ If you are compiling a library that other people will consume on unknown runtime
 output runs everywhere, including on 5.4, as long as your code only calls [library functions](#the-standard-library) every
 version has. For unpacking a list, write `table.unpack`: on `5.1`, this becomes whichever of the two names the runtime knows,
 while `unpack` stays as you wrote it.
+
+## Running code for an older target
+
+`nebra run`, `nebra test` and the binaries of `nebra compile` always execute Lua 5.4. So that a program for another target
+runs there as well, they add the functions its version has and Lua 5.4 lacks:
+
+| Target | Functions |
+|--------|-----------|
+| `5.1`, `jit` | `unpack`, `loadstring`, `gcinfo`, `table.getn`, `table.maxn`, `table.foreach`, `table.foreachi`, `package.loaders`, `math.pow`, `math.atan2`, `math.cosh`, `math.sinh`, `math.tanh`, `math.frexp`, `math.ldexp`, `math.log10` |
+| `5.1` | `math.mod`, `string.gfind` |
+| `jit` | the library `bit`, which the bitwise operators use, for numbers |
+| `5.2` | `bit32`, `math.pow`, `math.atan2`, `math.cosh`, `math.sinh`, `math.tanh`, `math.frexp`, `math.ldexp` |
+
+Everything else is still Lua 5.4. `getfenv`, `setfenv`, `module`, `package.seeall`, `newproxy`, `jit` and `ffi` are `nil`, because
+Lua 5.4 has nothing that does the same. Functions the target lacks, such as `table.pack` on `5.1`, are there as well,
+`_VERSION` is `Lua 5.4`, and the result of a division or of `math.pow` prints as `8.0` instead of `8`. To be sure about a target,
+[run the output with its interpreter](#verifying-the-output).
 
 ## Integer semantics
 

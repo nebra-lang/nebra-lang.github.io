@@ -114,7 +114,7 @@ nebra watch --debounce 150   # shorten the debounce window (ms, default 300)
 
 ## `nebra run [files...] [arguments...]`
 
-Compiles **and** executes via the embedded Lua 5.4 interpreter (KeraLua). State on the target machine is irrelevant - the binary brings its own Lua.
+Compiles **and** executes via the embedded Lua 5.4 interpreter (KeraLua). State on the target machine is irrelevant - the binary brings its own Lua. For an older `target` it [adds the functions](../getting-started/lua-targets.md#running-code-for-an-older-target) that version has and Lua 5.4 lacks, such as `unpack`.
 
 Same file vs project mode as `nebra build`. In project mode the program is the project's `entry`; in file mode it is the file you name, or the one called `main.neb`, `index.neb` or `init.neb` when you name several.
 

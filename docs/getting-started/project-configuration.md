@@ -98,6 +98,7 @@ Use `nebra build` when you want the output to stick around.
 :::note
 The embedded interpreter is always Lua 5.4, regardless of your `target`. If you target `5.1` or
 `jit`, `nebra run` is a convenience for iterating, not a substitute for testing on the real runtime.
+It [adds the functions](./lua-targets.md#running-code-for-an-older-target) of these versions that Lua 5.4 lacks.
 Compile with `nebra build` and run the output under the actual interpreter before shipping.
 :::
 
