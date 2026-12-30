@@ -79,11 +79,12 @@ expect(value):
     toBeDefined()                     -- value ~= nil
     toContain(needle)                 -- string substring or table member
     toMatch(pattern)                  -- Lua string pattern
-    toHaveLength(n)                   -- #value == n
-    toThrow(message?)                 -- value must be a callable that raises;
-                                       -- if message given, the error text must
-                                       -- contain it; for an error object that
-                                       -- is its field `message`
+    toHaveLength(n)                   -- #value == n, for strings and tables
+    toThrow(message?)                 -- value must be a function or a callable
+                                       -- table that raises; if message given,
+                                       -- the error text must contain it, for an
+                                       -- error object its field `message` or
+                                       -- its text
 
     -- Negated forms:
     toNotBe(other)
@@ -92,6 +93,28 @@ expect(value):
 ```
 
 A failed assertion raises an error that the runner catches per-test; subsequent assertions in the same test do not run.
+
+---
+
+## Async tests
+
+The body of a test, a hook and the body of a `describe` can be [`async`](../language/async-await.md):
+
+```nebra
+test("loads the config", async function(): nil
+    local config = await load("config.json")
+    expect(config):toContain("name")
+end)
+```
+
+`nebra test` has no scheduler that would wait: what a test awaits has to call back before the test ends, right away or from an `afterEach` hook. A test, hook or group that still waits at an `await` then has failed, because the rest of it never ran:
+
+```
+✗ loads the config
+    tests/config_test.neb:3: the test did not finish: it is still waiting at an `await`
+```
+
+A `beforeEach` hook has to finish before the body of the test runs. What a later test makes such a function do is no longer counted, for either of the two.
 
 ---
 
@@ -243,4 +266,4 @@ test-helpers = "github:DasDarki/nebra-test-helpers@v0.3.0"
 
 ## Comparison with the legacy adapter
 
-The repository's [`test/`](https://github.com/nebra-lang/nebra/tree/master/test) project (164 tests covering the language itself) uses a thin adapter (`test/src/_runner.neb`) that re-exports `section / expect / expectEq / ...` on top of `nebra:test`. This was kept for source compatibility while the legacy `run()`-per-file structure was migrated. New code should use `nebra:test` directly.
+The repository's [`test/`](https://github.com/nebra-lang/nebra/tree/master/test) project, which covers the language itself, uses a thin adapter (`test/src/_runner.neb`) that re-exports `section / expect / expectEq / ...` on top of `nebra:test`. This was kept for source compatibility while the legacy `run()`-per-file structure was migrated. New code should use `nebra:test` directly.

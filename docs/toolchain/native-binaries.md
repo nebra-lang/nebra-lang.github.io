@@ -28,7 +28,7 @@ nebra compile --aot              # experimental: smaller, faster, more brittle
 The build host (where you run `nebra compile`) needs:
 
 - **The .NET 10 SDK** - the launcher is compiled through `dotnet publish`. Install from [dotnet.microsoft.com](https://dotnet.microsoft.com/download).
-- **Network access on first invocation** - KeraLua is pulled from NuGet. Cached afterwards; subsequent compiles are offline.
+- **Network access on first invocation** - KeraLua and the parts of .NET that belong to the target are pulled from NuGet. Cached afterwards; subsequent compiles are offline.
 
 The **target machine** (where the produced binary runs) needs **nothing**. The first launch self-extracts native libraries into `%TEMP%/.net/<app>/<hash>/`; subsequent launches reuse the cache. Disk footprint of the cache: ~1-2 MB.
 
@@ -51,7 +51,7 @@ Step 3 is where the magic happens:
 3. A small .NET program is generated that embeds this file and references `Nebra.Runtime.dll`, the embedded Lua wrapper located next to the running `nebra` binary.
 4. `dotnet publish` is invoked with the correct `-r <rid>` flag.
 
-After publish, the resulting executable is copied to `--out` (default: `./<name>` in the project root) and the temp directory is removed.
+After publish, the resulting executable is copied to `--out` (default: `./<name>` in the project root) and the temp directory is removed. It is removed as well when a step fails or you press Ctrl+C; `--keep-build` keeps it.
 
 When the binary starts, it puts its command-line arguments into the global table `arg` and runs the entry file: the `entry` of `nebra.toml`, or `main.neb`, `index.neb` or `init.neb`, or the only file of the project. An error that ends the program is printed with the position in the `.neb` source, and the exit code is 1:
 

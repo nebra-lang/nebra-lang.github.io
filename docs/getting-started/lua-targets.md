@@ -136,7 +136,7 @@ The documentation your editor shows for a function names the versions that have 
 | `bit32` | no | yes | compat | no | no |
 | `bit`, `jit`, `ffi` (after `ffi = require("ffi")`) | no | no | no | no | yes |
 
-"compat" means that the function is there when Lua was built with its compatibility options, as its makefile does. The Lua 5.4 inside of `nebra run`, `nebra test` and `nebra compile` is built without them.
+"compat" means that the function is there when Lua was built with its compatibility options, as its makefile does. The Lua 5.4 inside of `nebra run`, `nebra test` and `nebra compile` is built without them. Everything else of Lua 5.4 is there on every system, `io.popen` included.
 
 To have the compiler report functions your runtime lacks, name them in [`[stdlib] disabled`](../advanced/configuration.md#stdlib---embedded-lua-declarations).
 

@@ -357,7 +357,7 @@ nebra publish                      # @<your account>/<name>
 nebra publish --scope my-org       # @my-org/<name>
 ```
 
-The request is sent as an issue to the registry through your GitHub login, and the command waits for its answer. The login is the first of: `GITHUB_TOKEN` or `GH_TOKEN`, [`nebra login`](#nebra-login--logout--whoami), the GitHub CLI's `gh auth login`. Without one it opens the prepared issue in your browser and exits with 1, because nothing is published until you submit it there. A scope belongs to the GitHub accounts that own it: the first package published to `@name` claims it for the account or organization of that name. For an organization, publish either as a *public* member, or from one of the organization's repositories whose `nebra.toml` names the package with the scope, such as `name = "@my-org/core"`; that works for private members as well.
+The request is sent as an issue to the registry through your GitHub login, and the command waits for its answer. The login is the first of: `GITHUB_TOKEN` or `GH_TOKEN`, [`nebra login`](#nebra-login--logout--whoami), the GitHub CLI's `gh auth login`. Without one it opens the prepared issue in your browser and exits with 1, because nothing is published until you submit it there. A name without a scope and without `--scope` needs to know your account, so in that case it starts `nebra login` first and goes on afterwards; without a terminal, as in a CI job, it ends with an error instead. A scope belongs to the GitHub accounts that own it: the first package published to `@name` claims it for the account or organization of that name. For an organization, publish either as a *public* member, or from one of the organization's repositories whose `nebra.toml` names the package with the scope, such as `name = "@my-org/core"`; that works for private members as well.
 
 ## `nebra unpublish [<package>]`
 
@@ -447,7 +447,7 @@ Downloads the latest release for your platform, compares it with the checksum of
 |-----------------|--------------------------------------------------------------------|
 | `-f`, `--force` | Install the latest release even when it is not newer               |
 
-A `nebra` you built from the sources is not upgraded; update the sources instead. When the program cannot be replaced while it runs, a helper does it as soon as the command has ended.
+A `nebra` you built from the sources is not upgraded; update the sources instead. On Windows it replaces `nebra.exe` and `neb.exe`. When a program is in use and cannot be replaced, a helper does it as soon as the command has ended; every other problem, such as a read-only file system, ends the command with an error and leaves the installed version as it is.
 
 ---
 

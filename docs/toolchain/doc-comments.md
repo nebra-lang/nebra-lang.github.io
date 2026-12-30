@@ -144,7 +144,7 @@ nebra docs --no-md              # html only
 The generator:
 
 1. Compiles the project (the same pipeline as `nebra build`, but with docs collected as a side effect).
-2. For every exported declaration, emits a section with its signature and its doc comment in `modules/<module>.md`.
+2. For everything a module gives to its importers, emits a section with its signature and its doc comment in `modules/<module>.md`: the exported declarations, the names it re-exports from other modules, and for a module that ends in a `return` the value or the members of the table, such as `function M.go()` and `M.version = "1.0"`. A module that gives nothing and has no comment at its top gets no page.
 3. For HTML: builds an index page with a sidebar (one entry per module), plus one HTML file per module. Markdown is rendered to HTML using a built-in renderer (no external Pandoc or Marked needed).
 
 ```

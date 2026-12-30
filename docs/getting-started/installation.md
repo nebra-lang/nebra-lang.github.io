@@ -173,6 +173,8 @@ What Nebra stored while you used it is still there, in `~/.nebra` (`%USERPROFILE
 
 When you need none of that, delete the whole directory with `rm -rf ~/.nebra`.
 
+One more file, `update-check.json`, remembers the newest release for a day. It lies in a directory of its own, `~/.local/share/nebra` on Linux (`$XDG_DATA_HOME/nebra` when that is set), `~/Library/Application Support/nebra` on macOS and `%LOCALAPPDATA%\nebra` on Windows, which is the default installation directory there. Delete that directory as well.
+
 ## Next steps
 
 With the toolchain installed, [create your first project](./quick-start.md), or wire up

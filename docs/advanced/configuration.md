@@ -488,7 +488,9 @@ Lists of shell commands run at specific points:
   opt-in via `nebra install --allow-scripts` to protect against malicious
   packages.
 
-Commands run in the project root with the project's environment. Each is
+The build scripts run in the project root, the install scripts in the
+[directory of their package](../toolchain/package-manager.md#lifecycle-scripts),
+all with the environment of `nebra`. Each is
 handed to the shell as it is written: `sh`, or `cmd` on Windows.
 Non-zero exit aborts the operation.
 
@@ -507,6 +509,9 @@ allow_scripts = false          # default false
     - `"junction"` - force Windows directory junction
     - `"copy"` - physical copy (slower; useful when the consuming
       tool can't follow links)
+
+  A package from git whose install scripts run is always copied, so
+  they change nothing in the store.
 - **`allow_scripts`** - project-level opt-in equivalent to the
   CLI flag. When `true`, lifecycle hooks declared in dependencies'
   `[scripts]` blocks are allowed to run during `nebra install`.

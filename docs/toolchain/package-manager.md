@@ -129,7 +129,7 @@ Every command that changes packages does so completely or not at all: when a pac
 1. **Resolve** - every dependency that `nebra.lock` pins keeps its commit. The others are looked up: Registry names are looked up in the registry's index (cached for a day at `~/.nebra/cache/registry/index.json`, refresh with `nebra pm refresh-registry`).
 2. **Fetch** - repositories are cloned into a cache under `~/.nebra/cache/git/` and only updated when a dependency is not pinned yet or its commit is missing. `nebra pm prune` empties the cache.
 3. **Materialize** - each package is checked out into the **store** at `~/.nebra/store/<host>/<owner>/<repo>/<commit>/`, shared by every project.
-4. **Link** - the store directory is linked into `<project>/nebra_modules/<name>/`. On Linux/macOS this is a symlink; on Windows it's a junction (or a copy on filesystems that don't support junctions).
+4. **Link** - the store directory is linked into `<project>/nebra_modules/<name>/`. On Linux/macOS this is a symlink; on Windows it's a junction (or a copy on filesystems that don't support junctions). A package whose [scripts](#lifecycle-scripts) run is copied.
 5. **Transitive resolve** - the freshly installed package's own `nebra.toml` is read; its `[dependencies]` are processed the same way. There is one version per name.
 
 Output:
@@ -176,7 +176,7 @@ deps = []
 - **`nebra install --frozen`** is for CI: it installs what the lockfile pins and never changes it. A lockfile that is missing, cannot be read or does not match `nebra.toml` is an error.
 - **`nebra install --offline`** uses the store and the caches alone. A dependency that is not pinned is resolved from the cached clone, and one that is not there is an error.
 
-An install fails when the contents of a package do not match its `integrity`, or when its files in the store were changed afterwards. `nebra pm prune <spec>` fetches the package again.
+An install fails when the contents of a package do not match its `integrity`, or when its files in the store were changed afterwards, whether it has scripts or not. After `nebra pm prune <spec>` the next install fetches the package again.
 
 ---
 
@@ -208,7 +208,7 @@ pre_install = ["echo 'building native helpers...'", "make native"]
 post_install = ["./scripts/copy-assets.sh"]
 ```
 
-`pre_install` runs in the package's directory in the store before it is linked, `post_install` in `nebra_modules/<name>` afterwards. Every command is handed to the shell (`sh`, `cmd` on Windows) as it is written, with its quotes and variables. The first one that fails ends the install, and nothing of it stays.
+The scripts of a package from git run in `nebra_modules/<name>`, first `pre_install`, then `post_install`. The package is a copy there instead of a link to the store, whatever the [linker](../advanced/configuration.md#install---package-manager-knobs) is: what its scripts change reaches no other project, and every install that runs them starts from the files as they were fetched. A local `file:` package is used as it is, so its `pre_install` runs in its own directory, and its `post_install` in `nebra_modules/<name>`, which is a link to that directory. Every command is handed to the shell (`sh`, `cmd` on Windows) as it is written, with its quotes and variables. The first one that fails ends the install, and nothing of it stays.
 
 These are **disabled by default** - Nebra does not run arbitrary code from dependencies unless you opt in:
 
@@ -216,6 +216,8 @@ These are **disabled by default** - Nebra does not run arbitrary code from depen
 nebra install --allow-scripts            # allow all
 nebra install --allow-scripts=foo,bar    # allow only specific packages
 ```
+
+A later install that does not allow the scripts keeps what they made, as long as the package stays at the same commit. `nebra_modules/.scripts` holds the integrity of these packages, and an install fails when one was changed since.
 
 This mirrors npm's `--ignore-scripts` default-flipped to safe-by-default. Trusted internal mirrors can set `[install].allow_scripts = true` in the project's own `nebra.toml` to suppress the per-invocation flag.
 
@@ -273,7 +275,7 @@ Every package lives in a scope, `@scope/name`, and a scope belongs to GitHub acc
 | `~/.nebra/cache/registry/index.json`  | Registry index cache (refreshed by `nebra pm refresh-registry`) |
 | `~/.nebra/credentials.json`           | The GitHub login of `nebra login`, readable only by you |
 | `~/.nebra/lock/`                      | Files that several `nebra` at once lock; safe to delete when none runs |
-| `<project>/nebra_modules/<name>/`       | Link to the store; what the compiler reads from      |
+| `<project>/nebra_modules/<name>/`       | Link to the store, or a copy when the package's scripts ran; what the compiler reads from |
 | `<project>/nebra.lock`                  | Pinned resolution; commit this                       |
 
 `nebra pm prune` resets the caches and the store; `NEBRA_HOME` moves `~/.nebra` elsewhere.
