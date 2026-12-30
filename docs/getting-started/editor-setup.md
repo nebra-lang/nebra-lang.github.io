@@ -129,11 +129,27 @@ would say.
 | Completion | Scope-aware symbols, class and interface members, and primitive type names inside annotations. Where a value of a known type is expected (an annotated local, an argument, an assignment, a `return`, `==`, a `match` case, or a field or element of a table literal written for a known type), what fits comes first: the members of an expected enum, written as the [shorthand](../language/enums.md#member-shorthand), then the values and functions of that type |
 | Signature help | Parameter hints while you type a call, including overloads |
 | Go to definition | Across files and across packages, including into `.d.neb` declarations |
-| Find references | Whole-workspace symbol usage |
-| Rename | Symbol-aware rename across the workspace |
+| Find references | Every use in the whole workspace, of variables, functions, types and members, also under the name an import gives them |
+| Rename | Renames variables, functions, types, type parameters, labels and members in every file, see [below](#rename) |
 | Document symbols | Outline view and breadcrumb navigation |
 | Semantic tokens | Type-aware highlighting that plain regex grammars cannot do |
 | Code actions | Quick fixes, such as stubbing out unimplemented interface members |
+
+### Rename
+
+A rename changes every place that has to change with it: the overrides of a method and the interface
+it implements, the keys of the tables written for an interface, the names in imports. The program
+means the same afterwards. The server compiles the renamed program before it answers, and where it
+cannot be sure of that it refuses and says why, for example:
+
+- the new name is a keyword, or it is taken where the name is used
+- the name belongs to a package, to the standard library or to a `declare`
+- the field is also read from a value of type `any`, or its name is used as a value with `keyof`
+- a file that mentions the name has syntax errors
+
+Two table types written out with the same fields, such as `{ x: number }` in two places, are one type,
+so their fields are renamed together. Names the program puts together at runtime, such as
+`t["na" .. "me"]`, and names in Lua files are not followed.
 
 ## Other editors
 
