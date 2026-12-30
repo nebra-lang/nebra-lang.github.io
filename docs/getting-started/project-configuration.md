@@ -120,8 +120,9 @@ preset = "strict"                # "strict" or "relaxed"
 globals = ["lib/engine.d.neb"]   # declaration files loaded into every compilation
 ```
 
-`extends` merges parent files in order, with the local file winning on conflicts. It chains
-transitively, up to a depth of ten.
+`extends` fills in what the local file leaves open. When several of the files have a setting, the
+first one in the list wins; lists are joined. The files can extend others in turn. A missing file is
+an error.
 
 `preset = "strict"` turns on the stricter rules in one line: no `any`, strict nil checking,
 immutable-by-default variables and explicit exhaustive matching. You can still override individual
