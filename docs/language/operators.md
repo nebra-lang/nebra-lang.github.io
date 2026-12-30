@@ -106,7 +106,8 @@ obj.count~~
 ```
 
 The value is a number, or an instance of a class whose [`operator +`](./classes.md#operator-overloading) or `operator -`
-takes a number and gives a value that fits the variable.
+takes a number and gives a value that fits the variable. An element that is read through an
+[`operator []`](./classes.md#operator-overloading), of a class or of an extension, needs an `operator []=` as well.
 
 On its own, as in `x++`, it compiles to `x = x + 1`. Where the value is used, the assignment is written in front of
 the statement, so

@@ -256,7 +256,9 @@ arguments typed `any`, functions passed around as values, and calls from other m
   what they contain: with an overload for `number[]` and one for `string[]`, a list typed `any` goes
   to the first of them.
 - An overload with a parameter for every argument is tried before one that would drop some.
-- A varargs overload is tried last and catches whatever the others do not.
+- A varargs overload is tried last and catches whatever the others do not. Of several, one with more
+  parameters in front is tried first: `(level: number, text: string, ...: any)` comes before
+  `(level: number, ...: any)`, and that before `(...: any)`.
 
 The order in which the overloads are written does not matter.
 

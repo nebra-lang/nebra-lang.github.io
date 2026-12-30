@@ -936,7 +936,8 @@ An extension cannot replace what Lua already does: arithmetic and bitwise operat
 `..` between strings and numbers, comparing two numbers or two strings, `#` of strings and tables,
 indexing strings and tables, calling functions, `==` on anything, and any operator a class declares
 itself. These are compile errors. An extension's `[]`, `[]=` and `()` lower to calls like its other
-operators: `v[0]` on an extended `Vec` calls the extension's `operator []` with `v` and `0`.
+operators: `v[0]` on an extended `Vec` calls the extension's `operator []` with `v` and `0`. With an
+`operator []` but no `operator []=` the elements can only be read.
 
 ### Sharing extensions between modules
 

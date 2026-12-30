@@ -34,6 +34,8 @@ Compiles to:
 local msg = "Hello, " .. tostring(name) .. "! You are " .. tostring(age) .. " years old."
 ```
 
+The parts are evaluated from left to right. An object becomes text, with its `__tostring`, before the next part runs.
+
 ### Expression Interpolation
 
 Any expression can be embedded:

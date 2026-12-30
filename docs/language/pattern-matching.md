@@ -85,6 +85,9 @@ case _ then
 end
 ```
 
+The name belongs to its arm: a guard that changes it, as in `case n: number when n++ > 0`, leaves the matched value
+and the names of the other arms as they were.
+
 ## Match Expression
 
 `match` can be used as an expression that returns a value:
