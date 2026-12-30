@@ -44,6 +44,10 @@ local mixed = {
 }
 ```
 
+Nebra has no type for a table that is a list and has named fields at once. Such a literal is an open table: every field
+can be read and set, and neither its fields nor the calls of its functions are checked. Where a type with fields is
+written, `local options: { name: string } = { 1, 2, name = "test" }`, that type is checked instead.
+
 ### Named Functions
 
 A field may be written as a named function. It is shorthand for the `name = function ... end` form

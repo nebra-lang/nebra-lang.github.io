@@ -320,7 +320,7 @@ A small set of annotations is recognised directly by the compiler. They don't go
 
   `super` reaches a method or constructor of the host through `self.Super`, and one of a base class compiled from Nebra through that class. `new` follows the `@overrideCtor` of the nearest base class that has one. Written on a class compiled from Nebra, the template applies to that class alone, which is how a single class gets a different registered name.
 
-  The host keeps the metatable of its objects, so such a class cannot declare accessors or `operator ()`. `operator []` and `operator []=` need a method of the host to be called through, named by the arguments `index` and `newindex`:
+  The host decides about the metatable of its objects, so such a class cannot declare accessors or `operator ()`. Other operators, such as `operator +`, `operator ==` and `#`, are written as metamethods into the class the host returned, `Crate.__add`. They work where the host uses that class as the metatable of its objects, as nanos world does. `operator []` and `operator []=` need a method of the host to be called through, named by the arguments `index` and `newindex`:
 
   ```nebra
   @overrideInherit("$base.Inherit($name)", index = "index", newindex = "newindex")

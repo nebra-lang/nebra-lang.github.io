@@ -112,7 +112,7 @@ for i, item in collection do  -- item is a T
 end
 ```
 
-When the value's type is not known, such as `any`, the loop asks at runtime: a table with an `iterator` method is iterated through it, anything else, such as an iterator function, is used as it is. Calls such as `pairs(t)` are always used as they are.
+The same goes for a nullable type, for a union whose types all have the method, for a type parameter with such a bound, and for a table with an `iterator` function. When the value's type is not known, such as `any`, or only some types of a union have the method, the loop asks at runtime: a table with an `iterator` method is iterated through it, anything else, such as an iterator function, is used as it is. Calls such as `pairs(t)` are always used as they are.
 
 ## Do Block
 

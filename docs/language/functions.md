@@ -70,7 +70,9 @@ local late = makeShape()        -- fine
 
 Function bodies, method bodies and closures run later and may use any of these definitions; only
 code that runs right away, including static field defaults and the class a class extends, has to
-come after what it uses. A `local` is different: like in Lua, it exists from the statement after its
+come after what it uses. The check follows the functions, constructors, methods, getters, setters and
+operators such code calls. A function that is only stored or passed on, such as an event handler,
+does not count as called. A `local` is different: like in Lua, it exists from the statement after its
 declaration on, and nothing above can use it. See [Scope](variables.md#scope).
 
 ## Method Syntax

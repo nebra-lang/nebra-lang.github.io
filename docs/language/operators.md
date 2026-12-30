@@ -172,6 +172,12 @@ Compile-time type assertion (no runtime effect):
 local n = value as number
 ```
 
+A cast call gives one value, as one in parentheses does. To cast every value it returns, write a type for each:
+
+```nebra
+local count, name = load() as (number, string)
+```
+
 ## Operator Precedence (low to high)
 
 1. `or`, `||`
@@ -213,7 +219,7 @@ print(typeof myDog)         -- "Dog"
 print(typeof Colors.Red)    -- "Colors" (when static type is known as enum)
 ```
 
-A value that is `nil` gives `"nil"`, whatever type it is declared with. Where the compiler knows the type and that there is a value, as for literals, results of operators or with [`strict_nil`](./nilability.md#strict-nil-mode), it writes the name into the output. A variable of a primitive type becomes `type(value)`, and an enum, whose values are plain numbers and strings at runtime, is told by its static type. For anything else a runtime helper walks the metatable chain for a `__name` marker and falls back to `type()`.
+A value that is `nil` gives `"nil"`, whatever type it is declared with. Where the compiler knows the type and that there is a value, as for literals, results of operators or with [`strict_nil`](./nilability.md#strict-nil-mode), it writes the name into the output. A variable of a primitive type becomes `type(value)`, and an enum, whose values are plain numbers and strings at runtime, is told by its static type. For anything else a runtime helper walks the metatable chain for a `__name` marker and falls back to `type()`. A class itself, `typeof Dog`, is a `"table"`.
 
 ### `instanceof`
 

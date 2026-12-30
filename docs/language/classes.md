@@ -112,6 +112,11 @@ A default is evaluated for every new instance, so `items: string[] = {}` gives e
 field is read and written through the class: `Config.version`. Using a field, property or static member that
 way when only instances have it is an error.
 
+A function written into a class from outside, `function Config:extra() end`, runs as in Lua, but is not one of the members the class declares, so using it is an error. Write it in the class, or as an [extension](#extensions).
+
+Reading a static field through an object gives the value of the class. Assigning one that way, `config.version = "2.0"`,
+gives this one object a field of its own and leaves the class as it is, so it is a warning (E407A).
+
 ## Names of Members
 
 All members of a class share one table with the names of the classes it extends, so a name stands for one

@@ -352,7 +352,7 @@ local lengths = map({ "a", "bb" }, function(s: string): number
 end)                                            -- number[]
 ```
 
-When a type parameter is told by several arguments, it takes the wider of their types, or their union.
+When a type parameter is told by several arguments, it takes the wider of their types, or their union. One that no argument tells is `any`, as for a parameter that was left out.
 
 A bound limits what a type parameter takes and gives it the members of the bound: `extends` names a class or another type, `implements` one or more interfaces. In `<T implements Named, U>` the name after the comma is a further type parameter when no type is called `U`, and a second interface for `T` when there is one.
 
@@ -592,6 +592,8 @@ Every type a Lua value tells at runtime can be tested, in `is` just as in a `cas
 | an enum | the values of its members |
 | `A \| B`, `T?` | what one of the types takes; `nil` for `T?` |
 | `T[]`, `{ [K]: V }`, a struct type | any table; what it holds is not looked at |
+
+`value is any` asks whether there is a value at all, so it is false for `nil`. A check against a type parameter, `value is T`, does the same, as the type `T` stands for is not known at runtime.
 
 A check against a generic class without type arguments, `value is Box`, matches every instantiation. A check against an instantiation, `value is Box<number>` or `value instanceof Box<number>`, also compares the type arguments. Lua values do not carry them, so when a build contains such a check, `new` records the type arguments of each generic object it creates in a weak side table, and the check reads them from there. Objects created by code that does not record them (such as plain Lua) only have their class checked. Type arguments that are type parameters, as in `value is Box<T>`, are not known at runtime, so such a check only tests the class and warns about it.
 
