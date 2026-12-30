@@ -122,6 +122,8 @@ Same file vs project mode as `nebra build`. In project mode the program is the p
 
 The program runs in the directory you start `nebra run` in, so relative paths in its arguments mean what you expect.
 
+Input you pipe in is read line by line and each line once, whether the program asks for it with `io.read`, `io.lines` or a prompt of the global `console` such as `console.input`. The same holds under `nebra test`, in the REPL and in a compiled binary.
+
 ```bash
 nebra run                       # project mode, entry from nebra.toml
 nebra run --verbose foo bar     # the project, with three arguments

@@ -120,6 +120,7 @@ To abort a multi-line input, type `:reset` on a line of its own. What was define
   ```bash
   printf '2 + 2\n:quit\n' | nebra repl
   ```
+  An input that reads with `io.read` or `console.input` gets the lines that follow it.
 
 ---
 
