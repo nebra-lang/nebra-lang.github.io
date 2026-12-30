@@ -27,7 +27,7 @@ local c: Player = { name = "Ann", age = 30, extra = 1 }   -- error: additional f
 local d: Player = { name = "Ann", age = 200 }             -- error: must be between 0 and 150
 ```
 
-Additional fields are rejected through a variable as well. Inline types such as `{ age: number }` and interfaces accept them, so existing code keeps working; a contract is what you write when you want the strict check.
+Additional fields are rejected through a variable as well, also when its type is a contract extending this one. Inline types such as `{ age: number }` and interfaces accept them, so existing code keeps working; a contract is what you write when you want the strict check.
 
 ## Rules
 
@@ -35,7 +35,7 @@ Additional fields are rejected through a variable as well. Inline types such as 
 |---|---|---|
 | `@range(min, max)` | number | The value lies between `min` and `max`, both included. `@range(min = 0)` and `@range(max = 10)` set one side. |
 | `@integer` | number | The value is a whole number. |
-| `@length(min, max)` | string, list | The length lies between `min` and `max`. `@length(8)` is exactly 8; `@length(min = 1)` and `@length(max = 32)` set one side. |
+| `@length(min, max)` | string, list | The length lies between `min` and `max`, whole numbers from 0 on. `@length(8)` is exactly 8; `@length(min = 1)` and `@length(max = 32)` set one side. |
 | `@nonEmpty` | string, list | The value has content. |
 | `@pattern("...")` | string | The value matches a [Lua pattern](https://www.lua.org/manual/5.4/manual.html#6.4.1). |
 
@@ -68,7 +68,16 @@ match received
 end
 ```
 
-Everywhere else a contract costs nothing at runtime. The elements of a list are not tested at runtime, only that the field is a table.
+Everywhere else a contract costs nothing at runtime. What a field is tested for depends on its type:
+
+| Type of the field | Test at runtime |
+|---|---|
+| Primitive or literal type | The type, or the value itself |
+| Enum | One of the values of the enum |
+| Class | An instance of the class or of one extending it |
+| Contract | The whole contract |
+| Interface, `{ x: number }` | A table with these fields and methods. More fields are allowed, and no class has to implement the interface |
+| List, map, tuple | A table. Its elements are not tested |
 
 ## Extending
 
@@ -85,6 +94,7 @@ end
 
 local e: Employee = { name = "Ann", salary = 1 }   -- ok
 local n: Named = { name = "Ann", salary = 1 }      -- error: additional field
+local m: Named = e                                 -- error: an Employee has more fields
 ```
 
 ## Differences from interfaces

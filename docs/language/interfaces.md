@@ -34,9 +34,33 @@ end
 ```
 
 In both cases the parameter list is the whole contract: `self` is never written in an
-interface signature. A class implements a `method` member with an ordinary instance method.
-`method` is a contextual keyword - it only has this meaning at the start of an interface
+interface signature. `method` is a contextual keyword - it only has this meaning at the start of an interface
 member and stays usable as a name everywhere else.
+
+A class implements each kind of member with what is called the same way:
+
+| Interface member | Implemented by |
+|---|---|
+| `method area(): number` | An instance method, `function area(): number` |
+| `function describe(): string` | A `static function describe(): string`, or a field of the type `() -> string` |
+| `name: string` | A field, or a getter and setter. A getter alone implements a field the class cannot change, which is an error |
+
+```nebra
+class Circle implements Shape
+    radius: number = 1
+
+    function area(): number
+        return 3.14 * self.radius ^ 2
+    end
+
+    static function describe(): string
+        return "a circle"
+    end
+end
+```
+
+Implementing a `function` member with an instance method is an error, since `value.describe()` passes no `self`.
+For the same reason its default cannot use `self`, and calling it with a colon is an error.
 
 ## Defining an Interface
 
@@ -102,7 +126,9 @@ class Document implements Printable, Serializable
 end
 ```
 
-The compiler checks that all interface methods and fields are present. Missing members produce an error:
+The compiler checks that all methods and fields are present, those of the interfaces an interface extends
+included, and that their types fit. Every overload of a method has to be there, and a method is `async` exactly
+when the interface says so. Missing members produce an error:
 
 ```
 Error: Class 'Document' does not implement interface member 'save' from 'Storable'
@@ -119,8 +145,8 @@ end
 ## Tables as Interfaces
 
 A table literal fits an interface when it holds every field the interface and the interfaces it
-extends declare, with fitting values, and a function for each of their methods. A field typed `T?`
-may be left out:
+extends declare, with fitting values, and a function for each of their methods. The function of a
+`method` gets the table as its first parameter, usually called `self`. A field typed `T?` may be left out:
 
 ```nebra
 interface Point
@@ -192,5 +218,6 @@ A default may also use what the file of its interface has, such as a local funct
 A class in another file then calls the default in the module of the interface instead of copying it.
 
 When two implemented interfaces both provide a default for the same method, the more specific one
-wins if one interface extends the other, and the same default reached through two paths is fine.
+wins if one interface extends the other, also over a default a base class took over, and the same default
+reached through two paths is fine.
 Two unrelated defaults are an error: the class must override the method and decide what it does.
