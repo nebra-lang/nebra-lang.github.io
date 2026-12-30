@@ -662,7 +662,7 @@ print(wrapped is Box<string>)    -- true, only the class is known
 
 ## Narrowing a Type
 
-Where a condition tells more about a variable or a field such as `self.target`, its type is narrowed to what
+Where a condition tells more about a variable, a field such as `self.target` or an entry such as `names[i]`, its type is narrowed to what
 is left. These conditions do so in `if`, `elseif`, `while`, `guard`, `match` and to the right of `and` and
 `or`, also when `not`, `and` and `or` combine them:
 
@@ -709,10 +709,28 @@ local function size(value: string | string[] | number): number
 end
 ```
 
-What is known lasts until the variable is assigned again. The checks go by the assignments of the function itself: a call in between that changes the
-variable or field somewhere else does not end it, so test again after such a call. The generated code does not rely on a test from before the call. After a branch that always leaves, by `return`,
-`break`, `error` and the like, the rest of the block knows that its condition was false. A function that is
-called later does not know what a condition around it told about a variable that changes.
+What is known lasts until the variable is assigned again, or the variable `i` of `names[i]`. A loop that assigns the variable keeps
+what was known in front of it if every value it assigns fits to that:
+
+```nebra
+local function total(start: number | string): number
+    if start is string then return 0 end
+    for i = 1, 3 do
+        start = start * 2                       -- start: number, in every round
+    end
+    return start
+end
+```
+
+The checks go by the assignments of the function itself. A call in between that changes the variable or field somewhere else does
+not end it, so test again after such a call. The generated code does not rely on a test from before the call.
+
+After a branch that always leaves, by `return`, `break`, `error` and the like, the rest of the block knows that its condition was
+false. A function that is called later does not know what a condition around it told about a variable that changes.
+
+A getter and an `operator []` run again with every read. The checks take the next value to be of the type that was tested, the
+generated code does not. Keep the value in a variable where it may differ. That an entry is missing does not narrow it to `nil`,
+since what runs next is often what fills it.
 
 ## Type Predicates (custom guards)
 
