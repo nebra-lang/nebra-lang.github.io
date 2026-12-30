@@ -424,6 +424,10 @@ counter:bump(2)                       -- error: 'bump' is private to Counter
 Like protected members, private members are compiled as regular members; the restriction is
 checked at compile time only.
 
+Every other member is public. There are no words such as `private`, `public` or `readonly`: they
+are an error in front of a member, and a value that cannot be assigned is a [getter](#getters--setters)
+without a setter.
+
 ## Protected Members
 
 Protected fields and methods are accessible within the class and its subclasses:
