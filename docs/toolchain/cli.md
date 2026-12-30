@@ -137,6 +137,8 @@ nebra run src/script.neb foo    # the same with an argument
 
 The `package.path` is augmented with the compiled output dir and `nebra_modules/`, so cross-module requires Just Work. Exit code mirrors the Lua chunk's success, or is the one given to `os.exit`.
 
+An error that ends the program is printed with its position in the `.neb` source. An error object is printed as its `__tostring` says, else by its field `message`, else by what it is, as in `(error object is a table value)`. The same holds for `nebra test`, the REPL and a compiled binary.
+
 In project mode the output is written to `output` like a build does it, but nothing is removed there and no `[scripts]` run. A file that an earlier build left there is never taken for the program. A project with an [`import_statement`, `import_extension`](../advanced/configuration.md#code---codegen-tweaks) or `runtime_export` for a host of its own is run from a temporary directory instead, with plain `require`, and `output` stays as the last build left it.
 
 ---
@@ -157,7 +159,7 @@ The optional `[filter]` argument matches against the full test name (substring; 
 
 | Flag             | Description                                  |
 |------------------|----------------------------------------------|
-| `--quiet`, `-q`  | Suppress per-test tick output; show summary only |
+| `--quiet`, `-q`  | Print only the summary and what failed       |
 
 ```bash
 nebra test                  # run every discovered test

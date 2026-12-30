@@ -532,9 +532,9 @@ quiet = false                           # default false
 - **`patterns`** - filename suffixes that mark a file as a test
   when it lives outside the test directories. Matching is
   case-insensitive.
-- **`quiet`** - suppress the per-test tick line, leaving only the
-  final summary on stdout. Default is verbose; switch on in CI to keep
-  log noise down.
+- **`quiet`** - leave out the tests that pass or are skipped, and print
+  only what failed and the final summary. Default is verbose; switch on
+  in CI to keep log noise down.
 
 See [Testing](../toolchain/testing.md) for how the runner discovers and executes
 tests.

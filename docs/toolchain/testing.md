@@ -12,7 +12,7 @@ Nebra ships with a built-in test framework as the module `nebra:test`, plus the 
 nebra test                  # run every discovered test
 nebra test "math"           # only tests whose full name contains "math"
 nebra test tests/math_test.neb   # only the tests of one file
-nebra test --quiet           # suppress per-test output
+nebra test --quiet           # only what failed and the summary
 ```
 
 ---
@@ -208,7 +208,7 @@ Math operations
 
 A failed `toEqual` shows both tables with their nested ones and the first key they differ at.
 
-`--quiet` removes the per-test ticks; the summary at the bottom is always shown.
+`--quiet`, or `quiet = true` in `nebra.toml`, leaves out the tests that pass or are skipped. What failed is shown with its messages as above, followed by the summary.
 
 ---
 
