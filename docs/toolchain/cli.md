@@ -173,24 +173,24 @@ Bundles the project into a **single self-contained native executable**. Embeds a
 
 | Flag             | Default                              | Description                                              |
 |------------------|--------------------------------------|----------------------------------------------------------|
-| `--out <path>`   | `./<name>` (`.exe` on Windows)       | Output binary path                                       |
+| `--out <path>`   | `./<name>` (`.exe` on Windows)       | Output binary path; its directory is created             |
 | `--name <s>`     | `config.Name` or entry basename       | Application name (also the AssemblyName)                 |
-| `--target <rid>` | current RID                          | .NET RID, e.g. `linux-arm64`, `win-x64`, `osx-arm64`     |
-| `--aot`          | off                                  | Use Native AOT (experimental - smaller binary, faster start; needs clang/lld on Linux, MSVC on Windows) |
-| `--keep-build`   | off                                  | Don't delete the temporary launcher project on success    |
+| `--target <rid>` | this machine                         | .NET RID, e.g. `linux-arm64`, `win-x64`, `osx-arm64`     |
+| `--aot`          | off                                  | Use Native AOT (experimental - smaller binary, faster start; needs clang/lld on Linux, MSVC on Windows, and the native Lua library next to the binary) |
+| `--keep-build`   | off                                  | Keep the temporary directory, also after a failure        |
 
 Bundle process (5 steps, all logged to stdout):
 
 1. Compile the project (same pipeline as `nebra build`).
 2. Scan `nebra_modules/` for native libraries (`.so`, `.dylib`, `.dll`) - fail if any are found (current Nebra can't ship them inside the binary).
-3. Generate a temporary `Launcher.csproj` that references `Nebra.Runtime.dll` (the embedded Lua wrapper), with every compiled `.lua` plus every pre-built `.lua` from `nebra_modules/` as embedded resources.
+3. Generate a temporary .NET project that references `Nebra.Runtime.dll` (the embedded Lua wrapper) and embeds every compiled `.lua` plus every `.lua` from `nebra_modules/`.
 4. Run `dotnet publish -c Release -r <rid>` with single-file self-contained settings.
-5. Copy the published binary to `--out`, chmod +x on Unix.
+5. Copy the published binary to `--out`.
 
 ```bash
 nebra compile                    # → ./my-app (~70 MB)
 nebra compile --out dist/server  # custom path
-nebra compile --aot              # smaller binary (~15 MB), needs native toolchain
+nebra compile --aot              # smaller binary (~8 MB), needs native toolchain
 ```
 
 See [Standalone Binaries](./native-binaries.md) for tuning and troubleshooting.
