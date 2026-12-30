@@ -111,7 +111,7 @@ Completion offers the members first wherever such an enum is expected.
 
 ## Iteration
 
-Enums are iterable:
+`pairs` lists the members of an enum:
 
 ```nebra
 for name, value in pairs(Color) do

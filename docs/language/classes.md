@@ -662,7 +662,7 @@ end
 
 extend string
     function shout(): string
-        return string.upper(self) .. "!"
+        return self:upper() .. "!"
     end
 
     operator <<(n: number): string
@@ -683,8 +683,10 @@ Every use lowers at compile time to a plain call of a local function, such as
 `__ext_PrimitiveNumber_get_hour(1)`. Extensions therefore work on **every** type, including
 `number` and `boolean`, with no runtime overhead and no metatable tricks. An extension on a base class
 or an interface is visible on all its subclasses / implementors. A real member always wins over an
-extension of the same name, and the compiler warns about an extension that is shadowed that way. Built-in methods are not reachable through `:` on a primitive, so an
-extension on `string` calls `string.upper(self)` rather than `self:upper()`.
+extension of the same name, and the compiler warns about an extension that is shadowed that way.
+
+The [methods strings have in Lua](./strings.md#methods-of-strings), such as `self:upper()`, can be called in an extension on `string` as
+well. An extension declaring one of their names takes its place, without a warning.
 
 ### Getters
 

@@ -64,7 +64,8 @@ local steps = 1..5          -- { 1, 2, 3, 4, 5 }
 ```
 
 `..` only builds a range when both operands are typed `number`. As soon as one of them is a
-string, it concatenates as usual, so `1 .. "x"` is `"1x"` and `1 .. 2 .. "x"` is `"12x"`.
+string, it concatenates as usual, so `1 .. "x"` is `"1x"` and `1 .. 2 .. "x"` is `"12x"`. Next to a value
+without a type, `..` concatenates too, except in `for i in 1..count do`, where only a range makes sense.
 
 ## Generic For
 
@@ -78,7 +79,15 @@ for i, v in ipairs(arr) do
 end
 ```
 
-The compiler performs iteration type checking: when iterating over typed collections, loop variables are inferred. Enums are also iterable.
+The loop variables take their types from what is iterated: `v` is a `string` in a loop over
+`ipairs(names)` for a `names: string[]`. The members of an [enum](./enums.md#iteration) are listed by `pairs(Color)`.
+
+`in` needs something that can be iterated. A list or a table without `ipairs` or `pairs` around it is an error (E2031):
+
+```nebra
+for name in names do end                -- error: cannot loop over a value of type 'string[]'
+for index, name in ipairs(names) do end
+```
 
 A value whose class has an `iterator()` method is iterated through it: `for i, item in collection do` runs over what `collection:iterator()` returns. When `iterator()` declares the function it returns, the loop variables get that function's result types:
 

@@ -122,6 +122,37 @@ greet("Bob", "Hi")          -- "Hi, Bob"
 
 Default parameters compile to `if param == nil then param = default end` checks at the start of the function body.
 
+## Arguments of a Call
+
+The number of arguments is checked as well as their types (E2004):
+
+```nebra
+local function move(x: number, y: number, speed: number?): nil end
+
+move(1, 2)                  -- fine: speed may be nil
+move(1, 2, 3)
+move(1)                     -- error: this function takes 2 to 3 argument(s), but 1 were supplied
+move(1, 2, 3, 4)            -- error: one argument too many
+```
+
+A parameter may be left out when it has a default value, when every parameter from it on may be `nil`, or when it has
+no type. An argument beyond the last parameter is an error, unless the function takes `...` or its last
+parameter is `any` or has no type. So functions without annotations take what they do in Lua:
+
+```nebra
+local function log(message, level)
+    print(level or "info", message)
+end
+
+log("started")              -- level is nil
+log("stopped", "warn", 5)   -- 5 is dropped, as in Lua
+```
+
+With [`allow_any = false`](../advanced/configuration.md#rules---type-safety-knobs) every parameter needs a type.
+
+As in Lua, a call written as the last argument passes every value it returns, each to the next parameter. Values
+beyond the last parameter are dropped then, without an error.
+
 ## Variadic Functions
 
 ### Standard Varargs

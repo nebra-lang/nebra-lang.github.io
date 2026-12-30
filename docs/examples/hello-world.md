@@ -51,16 +51,16 @@ Hello, Alan!
 ## What is doing the work
 
 **`name: string?`** says this parameter may be nil. That is not a comment, it is a contract. Calling
-`displayName(42)` is a compile error, and so is doing `#name` before you have dealt with the nil.
+`displayName(42)` is a compile error, and with [`strict_nil`](#turning-the-safety-up) so is doing `#name` before you have
+dealt with the nil.
 
 **`??`** is nil coalescing. `name ?? ""` produces the string when there is one and `""` when there
 is not, which is exactly the shape `string.gsub` wants.
 
 **`local trimmed: string, replacements: number = string.gsub(...)`** destructures a multi-return.
 `string.gsub` returns the new string *and* a replacement count, and Nebra knows that from its stdlib
-declaration. Writing `local trimmed: string = string.gsub(...)` is an error, because the value on
-the right is a `(string, number)` tuple and not a `string`. Lua would have silently discarded the
-second value. Here you have to acknowledge it.
+declaration. Each variable takes one of the values with its type. With a single variable,
+`local trimmed: string = string.gsub(...)`, the count is dropped, as in Lua.
 
 **`string?[]`** is an array whose elements may each be nil. Note where the `?` sits: it binds to the
 element type. `string[]?` would instead mean "an array that may itself be nil". The suffixes read
@@ -76,7 +76,7 @@ feed [`nebra docs`](../toolchain/doc-comments.md). Ordinary `--` comments do not
 
 ```lua title="out/main.lua"
 function displayName(name)
-	local raw = (function() local __v = (name); if __v ~= nil then return __v else return ("") end end)()
+	local raw = name or ""
 	local trimmed, replacements = string.gsub(raw, "^%s*(.-)%s*$", "%1")
 	if #trimmed == 0 then
 		return "anonymous"
@@ -88,21 +88,15 @@ function greetAll(names)
 		print("Hello, " .. displayName(entry) .. "!")
 	end
 end
-greetAll({
-	"Ada",
-	"  Grace  ",
-	"",
-	"Alan"
-})
+greetAll({ "Ada", "  Grace  ", "", "Alan" })
 ```
 
 Every annotation is gone. There is no type table, no runtime check and nothing to require. This is
 the property worth internalising early: the type system is a compile-time argument between you and
 the compiler, and the runtime never hears about it.
 
-The one construct that expands is `??`, which becomes a small immediately-invoked function. That is
-deliberate: it evaluates the left side exactly once, which the usual `a and b or c` idiom cannot
-guarantee when the left side is `false`.
+The types also decide how the Lua is written: `??` becomes a plain `or` here, because a `string?` is never
+`false`. For a value that may be `false`, the compiler writes a check for `nil` instead.
 
 :::note
 This output was produced with `[reflection] mode = "none"` in `nebra.toml`. Reflection metadata is
@@ -110,18 +104,16 @@ emitted by default, which adds a registry block at the top of the file. See
 [Reflection](../advanced/reflection.md) for what it is and when you want it.
 :::
 
-## A method-call gotcha
+## Methods on strings
 
-Lua lets you write `("  x  "):gsub(...)` because strings carry a metatable. Nebra does not model that
-out of the box, so this is an error:
+As in Lua, the functions of the `string` library can be called as methods, and they are typed all the same:
 
 ```nebra
-local upper: string = string.upper(s)   -- correct
-local upper: string = s:upper()         -- error: type 'string' has no method 'upper'
+local upper: string = name:upper()      -- the same as string.upper(name)
+local size: number = name:upper()       -- error: expected 'number', but got 'string'
 ```
 
-Call the library function directly, or add the method yourself with an
-[`export extend string`](../language/classes.md#extensions) block if you want the receiver syntax across your codebase.
+To give strings methods of your own, write an [`extend string`](../language/classes.md#extensions) block.
 
 ## Turning the safety up
 
@@ -136,7 +128,10 @@ Now the compiler refuses to let a possibly-nil value be used where a non-nil one
 the `?? ""` and you get:
 
 ```
-error[E2006]: Expression of type 'string | nil' is possibly nil. Use '?.' to access fields safely or check for nil first.
+error[E2001]: expected 'string', but got 'string | nil'
+  |
+8 |     local raw: string = name
+  |           ^^^^^^^^^^^
 ```
 
 Strict-nil mode is off by default so that existing Lua compiles unchanged. Turning it on is the

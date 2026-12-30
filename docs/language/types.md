@@ -19,6 +19,7 @@ Nebra adds an optional, gradual type system to Lua. All type annotations are com
 | `any`     | Opt out of type checks |
 | `void`    | No return value        |
 | `function`| Any function           |
+| `table`   | Any table              |
 | `thread`  | A coroutine            |
 | `userdata`| Opaque userdata        |
 | `never`   | The call never returns |
@@ -47,6 +48,9 @@ local id: string | number = "abc"
 local result: boolean | nil = true
 ```
 
+What every type of a union has can be used right away: `#value` on a `string | number[]`, or a field all
+of them have. For the rest, find out first which one the value is, see [Narrowing](#narrowing-a-type).
+
 ## Array Types
 
 Append `[]` for arrays:
@@ -64,6 +68,21 @@ local data: number[]? = nil               -- nullable array
 local config: { [string]: number } = { timeout = 30, retries = 3 }
 local lookup: { [number]: string } = { [1] = "one", [2] = "two" }
 ```
+
+## Tables Without a Type
+
+A table that starts empty and has no annotation takes what plain Lua code does with it, as a list and
+with keys of any kind. What is read from it is `any`:
+
+```nebra
+local counts = {}
+counts["a"] = (counts["a"] or 0) + 1
+
+local names = {}
+table.insert(names, "Nebra")
+```
+
+Annotate it, as in `local counts: { [string]: number } = {}`, to have its keys and values checked.
 
 ## Struct Types
 
@@ -139,11 +158,17 @@ log("moved", 10, 20)
 For multi-return values:
 
 ```nebra
-local result: (number, string) = getResult()
 function multi(): (string, number, boolean)
     return "ok", 42, true
 end
+
+local text, count, done = multi()       -- string, number, boolean
+local first: string = multi()           -- a single variable takes the first value
 ```
+
+A variable holds one value, so a tuple is the type of what a function returns, not of a variable. As in
+Lua, a call written last in a list gives all of its values, as in `print(multi())` or
+`{ multi() }`, and one written before others or in parentheses gives the first only.
 
 ## Variadic Return Types
 
@@ -175,7 +200,7 @@ local mode: "fast" | "slow" = "fast"
 local level: 1 | 2 | 3 = 2
 local flag: true = true
 
-mode = "medium"                     -- error: '"medium"' is not '"fast" | "slow"'
+mode = "medium"                     -- error: expected '"fast" | "slow"', but got '"medium"'
 
 local function speedOf(mode: "fast" | "slow"): number
     return mode == "fast" and 2 or 1
@@ -183,6 +208,8 @@ end
 ```
 
 A literal type is used like its base type, so `mode .. "!"`, `#mode` and `level + 1` work, and it fits wherever its base type does. A plain `string` does not fit a literal type, since it may hold any text. A literal keeps its literal type only where one is expected; `local name = "fast"` is still a `string`.
+
+Comparing with a value the type does not hold is a warning (E2030), since a misspelled `mode == "fsat"` would never be true.
 
 ## `keyof` and Indexed Access Types
 
@@ -202,7 +229,7 @@ on("user:login", function(event)    -- event: LoginEvent
 end)
 on("tick", function(delta)          -- delta: number
 end)
-on("user:logn", function() end)     -- error: expected '"user:login" | "user:logout" | "tick"'
+on("user:logn", function() end)     -- error: expected '"user:login" | "user:logout" | "tick"', but got '"user:logn"'
 ```
 
 The call fills in `K` with the literal type of the name it is given, so `AppEvents[K]` is the type of that one field. A field whose name is no identifier is written as a string, such as `"user:login"`, and read with an index: `events["user:login"]`. A table literal written for such a type uses string keys for those fields:
@@ -282,7 +309,7 @@ end)                                            -- number[]
 
 When a type parameter is told by several arguments, it takes the wider of their types, or their union.
 
-A bound limits what a type parameter takes and gives it the members of the bound: `extends` names a class, `implements` one or more interfaces.
+A bound limits what a type parameter takes and gives it the members of the bound: `extends` names a class or another type, `implements` one or more interfaces. In `<T implements Named, U>` the name after the comma is a further type parameter when no type is called `U`, and a second interface for `T` when there is one.
 
 ```nebra
 local function describe<T implements Named>(value: T): string
@@ -290,8 +317,10 @@ local function describe<T implements Named>(value: T): string
 end
 
 describe(new Tag())                             -- Tag implements Named
-describe(5)                                     -- error: 5 does not
+describe(5)                                     -- error E4022: a number does not
 ```
+
+A bound holds wherever the type parameter is filled in: in calls, with `new` and in written types, so `Cage<string>` is an error for a `class Cage<T extends Animal>`.
 
 Inside the body of a generic function, class, method or interface default, a type parameter stands for one type the caller chooses. Only a value of that type parameter fits it, and it fits only what its bounds fit:
 
@@ -352,6 +381,37 @@ local strings: Source<string> = new Numbers({ 1, 2 })   -- error
 ```
 
 An instantiation fits another one of the same class when each of its type arguments fits the other's, so a `Box<number>` fits a `Box<number?>`, and a `Numbers` fits a `Stack<number>` and a `Source<number>`.
+
+### Wildcards
+
+Where the type argument does not matter, or only a limit of it, write a wildcard:
+
+| Written | Takes | Reading gives | Writing takes |
+|---|---|---|---|
+| `Box<?>` | every `Box` | the bound of the type parameter, or `any` | the same |
+| `Box<? extends Animal>` | a `Box` of `Animal` or a class below it | `Animal` | `Animal` |
+| `Box<? super Dog>` | a `Box` of `Dog` or a class above it | `any` | `Dog` |
+
+```nebra
+class Animal
+    name: string = "animal"
+end
+class Dog extends Animal end
+
+local function nameOf(box: Box<? extends Animal>): string
+    return box.value.name
+end
+
+local function fill(box: Box<? super Dog>): nil
+    box.value = new Dog()
+end
+
+nameOf(new Box(new Dog()))
+fill(new Box(new Animal()))
+fill(new Box("text"))           -- error: expected 'Box<? super Dog>', but got 'Box<string>'
+```
+
+A wildcard is only possible as a type argument of a type that is used. In `extends` and `implements` the type has to be named (E4024).
 
 Generated declaration files keep type parameters, their bounds and the type arguments of `extends` and `implements`, so a package's generic classes and functions are just as specialized for the code that uses it.
 
@@ -439,12 +499,70 @@ end
 
 Compiles to `type(x) == "number"`.
 
+Every type a Lua value tells at runtime can be tested, in `is` just as in a `case value: Type` of
+[`match`](./pattern-matching.md):
+
+| Type | Passes |
+|---|---|
+| `number`, `string`, `boolean`, `nil`, `function`, `table`, `thread`, `userdata` | values `type()` calls that |
+| `"on"`, `1`, `true` | exactly this value |
+| a class | its objects and those of its subclasses |
+| an interface | objects of the classes implementing it |
+| an enum | the values of its members |
+| `A \| B`, `T?` | what one of the types takes; `nil` for `T?` |
+| `T[]`, `{ [K]: V }`, a struct type | any table; what it holds is not looked at |
+
 A check against a generic class without type arguments, `value is Box`, matches every instantiation. A check against an instantiation, `value is Box<number>` or `value instanceof Box<number>`, also compares the type arguments. Lua values do not carry them, so when a build contains such a check, `new` records the type arguments of each generic object it creates in a weak side table, and the check reads them from there. Objects created by code that does not record them (such as plain Lua) only have their class checked. Type arguments that are type parameters, as in `value is Box<T>`, are not known at runtime, so such a check only tests the class and warns about it.
+
+## Narrowing a Type
+
+Where a condition tells more about a variable or a field such as `self.target`, its type is narrowed to what
+is left. These conditions do so in `if`, `elseif`, `while`, `guard`, `match` and to the right of `and` and
+`or`, also when `not`, `and` and `or` combine them:
+
+| Condition | Narrows to |
+|---|---|
+| `x is Type`, `x instanceof Class` | the part of the type that passes |
+| `type(x) == "string"` | the same as `x is string` |
+| `x == nil`, `x ~= nil`, `if x then` | `nil`, or the type without it |
+| `x == "on"` | the literal, out of a union of literals or an enum |
+| `shape.kind == "circle"` | the types of the union whose field `kind` can have that value |
+| `isUser(x)` | the type a [type predicate](#type-predicates-custom-guards) names |
+
+```nebra
+interface Circle
+    kind: "circle"
+    radius: number
+end
+interface Square
+    kind: "square"
+    size: number
+end
+
+local function area(shape: Circle | Square): number
+    if shape.kind == "circle" then
+        return 3 * shape.radius * shape.radius      -- shape: Circle
+    end
+    return shape.size * shape.size                  -- shape: Square
+end
+
+local function describe(value: any): string
+    if type(value) == "string" then
+        return value:upper()                        -- value: string
+    end
+    guard value is number else "something else"
+    return "number " .. (value + 1)                 -- value: number
+end
+```
+
+What is known lasts until the variable is assigned again. After a branch that always leaves, by `return`,
+`break`, `error` and the like, the rest of the block knows that its condition was false. A function that is
+called later does not know what a condition around it told about a variable that changes.
 
 ## Type Predicates (custom guards)
 
 A function whose return is written `param is Type` is a **type predicate**: it returns a
-`boolean` at runtime, and where the call appears as an `if` condition the compiler narrows the
+`boolean` at runtime, and where the call is a condition the compiler narrows the
 argument bound to `param`. This is the way to recover a precise type from `any` or untyped Lua
 data (JSON, external APIs) - something `is`/`instanceof` can't do for arbitrary shapes.
 

@@ -126,7 +126,30 @@ local typed: number[] = {}
 local map: {[string]: number} = {}
 ```
 
-## Field Separators
+`empty` has no type to check, so it takes list elements and keys of any kind. See
+[Tables Without a Type](./types.md#tables-without-a-type).
+
+### Fields Added Later
+
+A table written with fields has a type with those fields. What the file gives it further down, by its name or
+through the `self` of one of its methods, belongs to it as well:
+
+```nebra
+local config = { debug = false }
+
+function config.load(path: string): number
+    return #path
+end
+config.name = "demo"
+
+config.load("a")            -- load: (string) -> number
+print(config.name:upper())  -- name: string
+print(config.nmae)          -- error E403D: no such field
+```
+
+A field that is assigned in several places holds any value. A variable with an annotation has just the fields
+of its type.
+ Separators
 
 Both `,` and `;` are valid separators. Trailing separator is allowed:
 

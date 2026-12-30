@@ -14,18 +14,25 @@ Append `?` to a type to allow nil:
 
 ```nebra
 local name: string? = nil        -- OK
-local count: number = nil         -- ERROR: number is not nullable
+local count: number = 1
 ```
+
+By default a type without `?` says what a value is meant to be, but still lets `nil` through, as Lua code
+relies on it in many places. [Strict nil mode](#strict-nil-mode) turns this into an error.
 
 ## Strict Nil Mode
 
 With `strict_nil = true` in config, the compiler requires explicit handling of nullable values before using them as non-nil:
 
 ```nebra
+local count: number = nil       -- error E2001: expected 'number', but got 'nil'
+
 local name: string? = getName()
-print(name)           -- WARNING: name might be nil
+print(name)                     -- fine: print takes nil
+print(#name)                    -- error E2006: 'string | nil' is possibly nil
+local text: string = name       -- error E2001: expected 'string', but got 'string | nil'
 if name ~= nil then
-    print(name)       -- OK: narrowed to string
+    print(#name)                -- fine: narrowed to string
 end
 ```
 
@@ -107,7 +114,8 @@ Right-associative: `a ?? b ?? c` means `a ?? (b ?? c)`.
 
 ## Nil Narrowing in Conditionals
 
-The type checker narrows types based on nil checks:
+The type checker narrows types based on nil checks. Other conditions narrow types too, see
+[Narrowing a Type](./types.md#narrowing-a-type):
 
 ```nebra
 local x: string? = getInput()
