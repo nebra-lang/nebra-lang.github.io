@@ -132,6 +132,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `http`: a `timeout` that is no number above 0, an invalid header name, a line break in a header, and `headers` or `query` that are no table of names are errors. A `timeout` of 0 or less meant 60 seconds; leave it out for that, or use `math.huge` for no limit.
 - `json.decode` raises an error for text that is not valid UTF-8, or that escapes only half of a character, in place of putting a replacement character there.
 - `fs.copy` and `fs.move` of a directory into itself are errors before anything is written, also when a link or a path such as `a/../a` leads there.
+- `http` no longer keeps cookies between requests. A program that relied on it passes the header `Cookie` itself.
+- `http` raises an error for a table or function in `headers`, `body` and, apart from lists, `query`, instead of sending the name of a .NET type or nothing.
 
 #### Configuration, commands and packages
 
@@ -153,6 +155,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A directory or asset that cannot be read fails `build`, `run`, `docs`, `test`, `migrate` and `compile`. It used to be skipped, and its earlier output was deleted.
 - `nebra create` removes the new project when its setup script fails or calls `os.exit` with an error code.
 - `nebra build` no longer clears an `output` directory that holds something the project needs, such as packages, tests or assets, and warns instead. Give the output a directory of its own.
+- The install scripts of a package from git run in a copy of it in `nebra_modules/`, `pre_install` as well, and no longer in the shared store. A script that relied on the path of the store has to use its working directory.
+- An async test, hook or `describe` that still waits at an `await` when the test ends fails. It used to pass, although the rest of it never ran. Let what it waits for call back before the end, for example in an `afterEach` hook.
 
 ### Added
 
@@ -217,6 +221,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Completion offers names inside of `import { }`, `import type { }` and `export { } from` over several lines, for packages, re-exports and `nebra:test`, and the paths of modules inside of the quotes. "Go to definition" on the path of an import opens the module.
 - The call hierarchy knows constructors, `super(...)`, getters, setters and the methods of interfaces. It has one entry for each overload, and calls through an interface or a base class count for the methods that implement or override it.
 - Renaming a parameter, a type parameter, a field or a type changes its name in the `@param`, `@return`, `@field` and `@generic` lines of doc comments.
+- `io.popen` works in `nebra run`, `nebra test`, `nebra repl` and compiled programs on Linux and macOS.
 
 ### Changed
 
@@ -265,6 +270,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The default import of a module that returns an overloaded function takes the arguments of every overload. It was an error (E2004).
 - A call with an argument of type `any` picks the same overload through a named import as in the file of the function.
 - A re-export of a name that the file also imports and does not use is no longer `nil`.
+- A class that extends one it imports with `import type` is an error (`E100A`), as `new` is. It compiled, and the program failed when it started.
 - `local _ENV = ...` and a parameter `_ENV` are kept as they are written for Lua 5.2 to 5.4. `strip_unused` removed the variable and `[mangle]` renamed it. Text interpolation, classes, `match`, `try` and imports work beside it, whatever the table holds, and in functions changed by `setfenv`. ([The environment](getting-started/lua-targets.md#the-environment))
 - An import in a file that declares a function `require` of its own loads the module instead of calling that function.
 - `x++` and `++x` give the right value for a variable that has another name in the generated Lua.
@@ -486,6 +492,14 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A `types_only` package with `source = "."` no longer reports its classes as declared twice.
 - `nebra build` no longer replaces a `<name>.d.neb` written by hand with the generated declarations, but reports it. ([`generate_declarations`](advanced/configuration.md#generate_declarations-bool-default-true))
 - The generated declarations of a project whose `name` ends in `/` or holds characters such as `:` get a name every system can hold.
+- `os.execute` gives the exit code or the signal of the command, as Lua 5.4 does, and no longer the raw status such as 768 for 3.
+- `os.tmpname` creates the file it names, so nobody else can take the name.
+- Commands started by `os.execute` end silently when a pipe is closed, as they do in Lua.
+- `os.exit` with something that is no exit code reports the line of the call.
+- `console.confirm` asks again after an answer that is neither yes nor no, instead of taking it for the default. When the input ends there, it raises an error.
+- A list in the `query` of an `http` request repeats the parameter: `{ tag = { "a", "b" } }` is sent as `tag=a&tag=b`.
+- `json.encode` and every other function that takes a table raise an error for a key that is not valid UTF-8, and for a table with both `1` and `"1"` as a key, instead of losing an entry.
+- `http.download` leaves no temporary file behind when the program is interrupted.
 
 #### Building, running and testing
 
@@ -521,6 +535,13 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `nebra run`, `nebra test` and `nebra compile` work in a project with an `import_statement`, `import_extension` or `runtime_export` for its host. They load modules with `require`; before, not even `nebra:test` was found. `nebra run` leaves the output directory of such a project alone. ([`[code]`](advanced/configuration.md#code---codegen-tweaks))
 - `nebra build` fails when an asset would replace a page of `generate_docs`, `nebra.toml`, `nebra.lock`, a source, an installed package or another asset, and when two generated files need the same path. Nothing is written then; before, one silently replaced the other. ([`assets`](advanced/configuration.md#assets-table-optional))
 - An `import_statement` that is no Lua expression and a `runtime_export` that is no Lua statement are errors of the configuration, with what Lua says about them. `runtime_global = "_G"` is one too. An `import_extension` that cannot work and a `runtime_global` that replaces a library of Lua give a warning. ([`[code]`](advanced/configuration.md#code---codegen-tweaks))
+- `nebra test` reports errors of an async test for that test, also when another one makes it continue.
+- `toThrow` compares the field `message` of an error object as documented, and takes callable tables.
+- `toHaveLength`, `toMatch` and `toThrow` report the line of the test when they are given something they cannot work with.
+- `toBeNear` passes for two equal infinities.
+- A value of the wrong type in `nebra.toml` is reported with the name of its setting: `'name' has to be a string, but it is a list`.
+- `nebra compile` and `nebra upgrade` remove their temporary directory when they are interrupted, and `nebra compile` ends the `dotnet publish` it started.
+- `nebra compile` prints no NuGet warnings about its launcher project when there is no network.
 
 #### Packages
 
@@ -540,6 +561,11 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `nebra install`, `add`, `remove` and `pm update` work completely or not at all: when a script of a package fails or you press Ctrl+C, `nebra.toml`, `nebra.lock` and `nebra_modules/` are as they were.
 - Several installs can run at once and share one cache, as on a build server. One that was killed does not stand in the way of the next.
 - Missing peer dependencies are named also when nothing else is installed, and the advice about conflicting versions fits packages the project declares already.
+- Install scripts change only the project that allows them. Before, every project with the same package got the changed files, also when a script failed.
+- `nebra install` checks the files of packages with install scripts too, and says when they were changed in the store or after the scripts ran.
+- With `linker = "copy"` a package keeps every directory when some of them are links to others.
+- `nebra publish` and `nebra unpublish` without a login start it when the name has no scope and `--scope` is missing, instead of ending with an error.
+- The warning about an outdated registry index is printed once per command.
 
 #### REPL, documentation and other commands
 
@@ -570,6 +596,13 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Pages `generate_docs` wrote for a module that is gone are removed by the next build.
 - `nebra docs` no longer writes outside of its directory for a module declared with `../` in its name, and `:` in the name of a module becomes `-` in the name of its page.
 - `nebra build` with `generate_docs` works for a package that holds only annotations.
+- `nebra upgrade` on Windows replaces `neb.exe` as well. The version that is installed now still replaces only itself, so run `nebra upgrade --force` once afterwards, or `neb upgrade`.
+- `nebra upgrade` ends with an error and exit code 1 when the program cannot be replaced, for example on a read-only file system, and no longer says that the update will land shortly.
+- `nebra docs` documents names a module re-exports, and what a module returns: a class, a function or the members of its table (`function M.go()`, `M.version = "1.0"`). Such modules had an empty page or none.
+- `nebra docs` of a types-only package lists every module once, shows what `export declare` declares and leaves out types marked `local`.
+- `nebra init` works in a directory whose name holds a line break or another control character.
+- `nebra create` says that the project was created for templates without a setup script too.
+- The installer for Windows keeps variables such as `%USERPROFILE%` in the `PATH` of the user.
 
 #### Editor
 

@@ -120,7 +120,7 @@ export class House
 end
 ```
 
-Using a type-imported name as a value, as in `new House()`, is an error; import it without `type` there.
+Using a type-imported name as a value, as in `new House()` or `class Villa extends House`, is an error; import it without `type` there.
 
 `value is House` works with a type import as well. The class itself is not there, so it is recognized by its name and its module. Import it without `type` to tell apart classes of the same name that two packages declare in a module of the same path.
 
