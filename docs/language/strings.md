@@ -50,6 +50,8 @@ local escaped = `Use \{braces\} literally`
 local backtick = `Use \` for backticks`
 ```
 
+A `{` that nothing closes counts as text and gets a warning (`E1018`), as it is mostly a forgotten `}`. Write `\{` for a brace that is meant as text: a `}` in another string further down would close a plain one.
+
 ## String Concat Operator
 
 The `..` operator always works for concatenation:

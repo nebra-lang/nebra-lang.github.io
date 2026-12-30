@@ -50,7 +50,11 @@ program runs. `table.unpack` and `unpack` are the exception: either one works on
 
 Lua allows 200 local variables in a function, and Lua 5.1 and LuaJIT let a function use 60 variables of the code
 around it. A file that declares or imports more names than that keeps them in a table, so a module can be as large
-as it has to be. A function of your own with more than 200 local variables at once is an error.
+as it has to be.
+
+Within a function of your own the limits stay. More than 200 local variables at once are an error (`E4059`), and so are
+more variables of the code around it than the target allows (`E4068`): 60 on Lua 5.1 and LuaJIT, 255 on the others.
+The few helpers and temporary variables Nebra adds count as well.
 
 ## What polyfilling looks like
 

@@ -151,6 +151,19 @@ end)                                           -- string[]
 
 A parameter with an annotation keeps it, and a function literal without an expected type takes anything, as before.
 
+The result has to fit too. `nil` and `void` mean the same, a function that returns nothing, and a function that returns something else is no such function. Declare the result as `any` where it does not matter:
+
+```nebra
+local function each(items: number[], run: (number) -> any): nil
+    for _, item in ipairs(items) do
+        run(item)
+    end
+end
+
+each({ 1, 2 }, function(item) return item * 2 end)
+each({ 1, 2 }, function(item) print(item) end)
+```
+
 A `...T` at the end takes any number of further arguments of type `T`:
 
 ```nebra

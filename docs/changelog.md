@@ -179,12 +179,18 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Mangled names are short (`a`, `b`, `c`) and the same in every build. They were random and mostly longer than the names they replaced. ([Mangling](advanced/configuration.md#mangle---symbol-name-mangling))
 - `mangle_params` takes effect. Parameters followed `mangle_locals`.
 - Mangling keeps the names of global functions and of declared classes and enums, which other files and the host know them by.
+- An import path with a zero byte is reported like any other module that does not exist. It crashed the compiler.
+- A function that has or uses more variables than Lua allows is an error in every case, also when it is a helper or temporary variable of the compiler that is one too many. The generated file did not load. ([Limits of Lua](getting-started/lua-targets.md#limits-of-lua))
 
 #### Expressions and statements
 
 - A statement such as `f(1)(2):m(3)` is one chain of calls. It was taken apart into the statements `f(1)` and `(2):m(3)`.
 - A `match` expression, `x as T` and `x!` have one value, as their types say. A call returning several values in one of them passed on all of them, for example to `print` or into a table.
 - `tonumber(text:match("%d+"))` and other calls whose last argument gives an unknown number of values are accepted when the parameters they may not reach are optional.
+- A line that starts with a parenthesis below a number, such as `(value)++` below `local x = 1`, is read as a statement of its own.
+- A `{` in an interpolated string that nothing closes gets a warning (`E1018`). It was silently taken as text. ([Escaping](language/strings.md#escaping))
+- `operator >`, `operator >=` and `operator ~=` say which operator to declare instead, and `print(1 + )` says that a value is missing.
+- Conditions with hundreds of `and` compile in a fraction of the time.
 - `~a` on Lua 5.1 and 5.2 is an error like the other bitwise operators. It used to compile to `nil`.
 - `...` in a function without `...`, an unknown attribute such as `local x <foo>`, and two `<close>` variables in one `local` are errors of Nebra. They used to end up in Lua that does not load, or were ignored.
 - Hexadecimal numbers with a fraction or an exponent, such as `0xA.8p0`, work on Lua 5.1.
@@ -255,6 +261,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A class rewritten by an annotation keeps its reflection id.
 - An annotation on a function with `try` keeps the `catch`.
 - An annotation file or a file of `globals` that cannot be read is reported. It was passed over.
+- Annotations keep the bytes of a string that is not valid UTF-8, such as `"\xff"`, in their arguments and in the code they are given. They became replacement characters.
 - A syntax error in a file listed under `globals` is the only error reported, not every use of what the file declares.
 - `@side(client, server)` can be used everywhere, and modules that run on both sides can be imported by both.
 
@@ -301,6 +308,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Sources in directories named `bin` and `obj` are compiled, unless a .NET project next to them builds into these.
 - A file of the project wins over a module of the same name that a library declares.
 - `version` and `[assets]` of extended files are no longer lost.
+- `semicolons = "required"` ends loops and `do` blocks with a semicolon as well.
 
 #### Packages
 

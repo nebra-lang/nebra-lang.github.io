@@ -474,7 +474,8 @@ print(p.age)         -- calls getter
 
 A getter takes no parameters and a setter exactly one, the assigned value. A property with only a
 setter can be assigned but not read; reading it is an error. Getters and setters cannot declare
-type parameters.
+type parameters and take no modifiers such as `local` or `static`. One that replaces an accessor of the
+base class may be marked `override`, but does not have to be.
 
 ### Lua Output (Accessors)
 
