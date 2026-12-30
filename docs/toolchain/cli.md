@@ -379,6 +379,23 @@ nebra unuse
 
 ---
 
+## `nebra migrate [dir]`
+
+Converts a project of the old `lux` toolchain, as Nebra was called before, in the current directory or in `dir`. It is not for plain Lua code.
+
+| Flag              | Effect                                                    |
+|-------------------|-----------------------------------------------------------|
+| `-n`, `--dry-run` | Report what would change without writing anything         |
+| `--no-backup`     | Skip the copy of the project in `.nebra-migrate-backup/`  |
+
+- `*.lux` becomes `*.neb`, `lux.toml` becomes `nebra.toml` and `lux.lock` becomes `nebra.lock`.
+- The names of these files, `lux_modules`, `lux:test`, `__lux*`, the environment variables of the tool such as `LUX_HOME`, and calls such as `lux build` are replaced in text files. In Lux, Lua, JavaScript, TypeScript and Python files, file names are only replaced in strings and comments, so a field `sensor.lux` stays. In other files, such as Markdown, every word that ends with `.lux` counts as a file name.
+- The output directory, `lux_modules/`, `node_modules/`, `bin/`, `obj/` and symbolic links are left alone. Links are listed, so you can check them.
+
+Nothing is changed when a file would be overwritten or an earlier backup is still there. Delete `lux_modules/` and run `nebra install` afterwards.
+
+---
+
 ## `nebra version`
 
 Prints the Nebra compiler version (semver, three components).
