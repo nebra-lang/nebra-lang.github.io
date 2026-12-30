@@ -57,7 +57,9 @@ can live in one project. Most Lua files need only a few changes after renaming t
 - These words are keywords and cannot be the name of a variable: `abstract`, `as`, `async`, `await`, `case`, `catch`,
   `class`, `constructor`, `continue`, `declare`, `defer`, `enum`, `export`, `extend`, `extends`, `finally`, `guard`,
   `implements`, `import`, `instanceof`, `interface`, `is`, `keyof`, `match`, `module`, `mut`, `new`, `override`,
-  `protected`, `static`, `super`, `try`, `typeof` and `when`. Fields and methods may have these names, as in `text:match("a")`.
+  `protected`, `static`, `super`, `try`, `typeof` and `when`. Methods and members of tables may have these names, as in
+  `text:match("a")`, and so may the fields of a class and the members of an enum, except for `as`, `is` and `instanceof`,
+  which would go on with the value of the field before. A field or method of a class cannot be called `new`.
 
 **Everything is lowered at compile time.** Classes become tables with metatables. Generics are
 erased. `async`/`await` becomes coroutines. Pattern matching becomes if-chains. Imports become

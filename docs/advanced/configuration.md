@@ -354,7 +354,7 @@ exhaustive_match = "none"     # default "none"
 ```
 
 - **`allow_any`** - if `false`, `any` is rejected as a type
-  annotation, and so are locals, parameters and results of functions
+  annotation, and so are locals, parameters, class fields and results of functions
   whose type would be `any` because nothing tells it. Forces the
   codebase to spell out every type. Declaration files, installed
   packages and annotation files may still use `any`, and so may a local

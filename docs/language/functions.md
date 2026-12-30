@@ -120,7 +120,9 @@ greet("Alice")              -- "Hello, Alice"
 greet("Bob", "Hi")          -- "Hi, Bob"
 ```
 
-Default parameters compile to `if param == nil then param = default end` checks at the start of the function body.
+Default parameters compile to `if param == nil then param = default end` checks at the start of the function body. They
+are filled in from left to right, so a default value may use the parameters in front of it. Reading the parameter itself
+or a later one with a default value is an error (`E1021`).
 
 ## Arguments of a Call
 

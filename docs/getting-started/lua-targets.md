@@ -32,6 +32,7 @@ have it.
 | `<const>` locals | polyfilled | polyfilled | polyfilled | native | polyfilled |
 | `<close>` locals | polyfilled | polyfilled | polyfilled | native | polyfilled |
 | `table.unpack` | `unpack` | native | native | native | `unpack` |
+| Numbers such as `1LL`, `0x10ULL` and `2i` | error | error | error | error | native |
 
 Operators and metamethods a class declares work on every target, even where Lua itself has no such operator, as long
 as the compiler knows the class of the operands. [Operators per Target](../language/classes.md#operators-per-target)

@@ -188,7 +188,8 @@ end
 `super(args)` can only be used inside a derived class constructor. It must be the first statement;
 anywhere else, including methods and interface defaults, it is a compile error. To call the parent's
 version of a method, use `super:method(args)` (see [Override](#override)). `super` is not a value: fields
-and properties of the base class are read through `self`.
+and properties of the base class are read through `self`. The arguments of `super(...)` and the default values of the
+constructor's parameters are evaluated before there is an object, so `self` is an error there (`E1022`).
 
 A constructor may end in varargs (`constructor(name: string, ...)`), which take any number of
 further arguments.

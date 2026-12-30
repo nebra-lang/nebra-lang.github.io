@@ -101,12 +101,13 @@ local after = ++x
 becomes
 
 ```lua
-local _t1 = x
-x = _t1 + 1
-local before = _t1
+local before = x
+x = before + 1
 x = x + 1
 local after = x
 ```
+
+A `++` or `~~` at the start of a line belongs to what follows it, never to the value the line before ends with.
 
 ## Nil Coalescing (`??`)
 

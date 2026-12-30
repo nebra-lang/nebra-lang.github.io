@@ -170,6 +170,8 @@ end
 local clamped = math.Clamp(5, 0, 1)
 ```
 
+`function math.Clamp(...) ... end` alone gives the function to the program, but not to the type `MathLib`.
+
 Interfaces written in source code are declared once; a second one of the same name is an error.
 
 A variable of the standard library can be replaced: `declare utf8: PlatformText` in a declaration

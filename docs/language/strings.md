@@ -70,8 +70,8 @@ local name = "World"
 local greeting = "Hello " + name + 1    -- "Hello World1"
 ```
 
-This compiles to `"Hello " .. tostring(name) .. 1`, so the other side may be a value of any type. Without a string on
-either side `+` adds numbers. That includes two values typed `any`: give one of them the type `string`, or use `..`.
+This compiles to `"Hello " .. tostring(name) .. 1`. The other side is a string, a number or a value typed `any`, which may
+be anything at runtime; write `tostring(value)` for a boolean, a table or an object. Without a string on either side `+` adds numbers. That includes two values typed `any`: give one of them the type `string`, or use `..`.
 [`concat_operator`](../advanced/configuration.md#code---codegen-tweaks) chooses another symbol or turns this off.
 
 ## Methods of Strings
