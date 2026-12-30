@@ -15,7 +15,7 @@ Nebra uses an ES-style module system that compiles to Lua's `require()`.
 ```nebra
 import { Vector2, Rect } from "engine/math"
 
-local v = Vector2.new(1, 2)
+local v = new Vector2(1, 2)
 ```
 
 Compiles to:
@@ -41,6 +41,9 @@ import { Vector2 as Vec2, Rect as Box } from "engine/math"
 import Player from "entities/player"
 ```
 
+`Player` is what the module returns: the value of its `return`, or the table of its exports when it
+exports by name. It has the type of that value.
+
 ### Namespace Import
 
 ```nebra
@@ -49,6 +52,21 @@ import * as utils from "lib/utils"
 utils.debug()
 utils.format("hello")
 ```
+
+`utils` holds the exports of the module with their types, so calls through it are checked, and a name the
+module does not export is an error, just as in a named import. An exported class creates its objects with
+`utils.Rect.new(1, 2)` there. To write it as a type, extend it or use `new`, import it by name:
+
+```nebra
+import * as utils from "lib/utils"
+import { Rect } from "lib/utils"
+
+local area: Rect = new Rect(1, 2)
+local other = utils.Rect.new(3, 4)      -- a Rect as well
+```
+
+A module that is only [declared](./declarations.md) has its types in named imports. Imported as a whole, it
+is untyped.
 
 ### Side-Effect Import
 

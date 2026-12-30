@@ -52,7 +52,7 @@ can live in one project. Most Lua files need only a few changes after renaming t
 
 - Indices count from 0 by default. Set `index_base = 1` under `[code]` to keep the indices of Lua.
 - Names have to be known. A global of the host needs a [declaration](language/declarations.md).
-- Methods are checked against the type of a value, so `s:upper()` on a string becomes `string.upper(s)`.
+- A value with a type only has the members of that type. One without an annotation, such as a parameter, takes anything.
 - Words such as `class`, `match`, `import` and `new` are keywords.
 
 **Everything is lowered at compile time.** Classes become tables with metatables. Generics are

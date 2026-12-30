@@ -68,3 +68,17 @@ local greeting = "Hello" + " " + "World"
 ```
 
 This compiles to a helper function that handles both string and number addition.
+
+## Methods of Strings
+
+The functions of the `string` library that take the text first are methods of every string, literals
+included, and are typed like the functions:
+
+```nebra
+local name = "nebra"
+print(name:upper(), name:sub(1, 3))     -- NEBRA  neb
+print(("%d%%"):format(50))              -- 50%
+```
+
+They are written the same way in Lua, without a call of `string.upper`. A method that an
+[`extend string`](./classes.md#extensions) block adds under the same name is taken instead.
