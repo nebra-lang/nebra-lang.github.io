@@ -61,12 +61,17 @@ Started in a directory with a `nebra.toml`, the REPL takes the rules of the proj
 | `enum E … end`                             | ✅ with its type           |
 | `interface I … end`                        | ✅ (compile-time only)     |
 | `extend string … end`                      | ✅                         |
-| `declare host: string`                     | ✅ (compile-time only)     |
+| `declare host: string`                     | ✅ with its type (compile-time only) |
 | `import { x } from "..."`                  | ❌ creates a chunk-local; re-import per input |
 
 If you want a value to survive, drop the `local`. The REPL's header reminds you of this. A name that is declared again replaces the earlier one, with all its overloads, and so does a method, a getter or an operator that an `extend` block declares again for the same type. Objects, classes and extensions made with the earlier one keep it. An input that fails declares nothing.
 
-In strict-mode projects, `x = 5` would normally fail a static check (undeclared symbol). Inside the REPL, the compiler flips to **REPL mode**: undeclared names are auto-treated as `any`-typed globals so you can iterate without fighting the type checker. The Lua runtime then resolves them naturally via globals.
+In a file, `x = 5` is an error, as nothing declares `x`. Inside the REPL a name without a declaration is a global of type `any`, whether it has a value yet or not, so you can iterate without fighting the type checker. Two things are as in a file:
+
+- Where an enum is expected, a name that no global has a value for may be a [member of it](../language/enums.md#member-shorthand): after `enum Color Red Green end`, the input `local color: Color = Green` means `Color.Green`. Once an input sets a global `Green`, the name means that global.
+- A type has to exist: `new Missing()` and `class A extends Missing` are errors, and so is `self` in a static function.
+
+A function is a global like any other, so later inputs do not know its parameters. Call it with the whole name of a member, `paint(Color.Green)`, or declare it for them with `declare function paint(color: Color)`.
 
 ---
 
