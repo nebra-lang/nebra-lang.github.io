@@ -79,7 +79,7 @@ into any existing project.
 | Control flow | `match` statements and expressions, `guard`, `defer`, `continue`, `break N` |
 | Concurrency | `async` functions and `await`, lowered onto coroutines |
 | Modules | ES-style `import`/`export` with cross-file type resolution, and unused code left out of the output |
-| Metaprogramming | Compile-time annotations that rewrite the IR, plus opt-in runtime reflection |
+| Metaprogramming | Compile-time annotations that rewrite the IR, plus runtime reflection |
 | Tooling | Compiler, REPL, test runner, package manager, docs generator, native bundler, language server |
 
 ## Where to go next

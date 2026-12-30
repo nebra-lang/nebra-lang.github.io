@@ -50,7 +50,7 @@ mode = "all"        # "all" (default) | "annotated" | "none"
 | --- | --- | --- |
 | `all` | Every class, interface, enum, top-level function and variable | The default. Everything is reflectable. |
 | `annotated` | Only declarations carrying [`@reflectable`](#opting-in-with-reflectable) | Ship metadata for your plugin API only, nothing else. |
-| `none` | Nothing | Strip all reflection. Zero bytes, zero overhead. |
+| `none` | Nothing | Leave all metadata out of the output. |
 
 `all` is the default because reflection working everywhere is the least
 surprising behaviour; `annotated` and `none` are opt-in size/overhead
@@ -73,10 +73,25 @@ end
 
 ### Stripping reflection
 
-Setting `mode = "none"` removes the registry, the descriptors and the reader
-library entirely. `reflect.*` queries still compile, but return `nil` / empty
-tables because the registry is empty. Use this for release builds that don't need
-introspection.
+Setting `mode = "none"` records nothing, so the output holds no registry entries and no
+descriptors. `reflect.*` queries still compile, each with the warning `E7001`, and find nothing:
+
+| Call | Result without an entry |
+| --- | --- |
+| `get`, `ref`, `Of` for a class, interface or enum | `nil` |
+| `all`, `classes`, `interfaces`, `enums`, `functions`, `variables`, `implementorsOf` | an empty table |
+| `typeOf`, `dynamic` | the `"primitive"` descriptor with the name `type` returns |
+| `annotationsOf(nil)` | an empty table |
+| `annotation(nil, name)` | `nil` |
+| `hasAnnotation(nil, name)` | `false` |
+| `create(nil, ...)`, `invoke(nil, ...)` | `nil`, and nothing is called |
+
+The same goes for a declaration `annotated` leaves out. Only what your own code reads from a missing
+entry fails, as `info.name` does when `info` is `nil`.
+
+The small library behind `reflect` is written into every file that uses it, in all three modes, and
+into no other. A program that never mentions `reflect` built with `none` contains nothing of
+reflection. Use this for release builds that don't need introspection.
 
 ---
 
@@ -171,7 +186,7 @@ reflect.all()         -- every entry, mixed
 
 Every descriptor except an interface carries a live `ref` back to the real
 runtime object. `reflect.create` and `reflect.invoke` are convenience wrappers
-over it:
+over it. Both return `nil` for a descriptor without a `ref`:
 
 ```nebra
 local info = reflect.get("main::Weapon")
@@ -342,4 +357,4 @@ end
 - **Only top-level functions and variables** are recorded, `local` ones included, but not those
   nested inside function bodies.
 - **`mode = "none"` is safe to leave queries against.** Reflection calls still
-  compile; they simply return empty results when the registry isn't emitted.
+  compile, and [return empty results](#stripping-reflection) when nothing is recorded.

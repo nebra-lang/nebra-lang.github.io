@@ -575,7 +575,7 @@ Controls how much runtime reflection metadata the compiler emits into the output
 | --- | --- |
 | `all` | Descriptors for every class, interface, enum, top-level function and variable. **Default.** |
 | `annotated` | Only declarations marked `@reflectable`. |
-| `none` | Nothing - strips the registry and reader library entirely. |
+| `none` | Nothing. `reflect` queries find nothing. |
 
 `all` is the default; `annotated` and `none` are opt-in size/overhead
 optimizations. See [Reflection](./reflection.md) for the full API.
