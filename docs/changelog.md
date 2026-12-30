@@ -91,6 +91,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - With `strict_nil`, a `match` expression whose arms do not cover every value has `nil` in its type. Its result fitted a type without `nil` before. Add an arm for the rest, or a wildcard.
 - A call that chooses its overload at runtime, because an argument is `any`, has the type that covers the results of all overloads that may run, or `any` without one. It had the type of the first overload, also where another one ran. Name the type with `as`, or pass a value with a type.
 - A tuple or `...T` as the type of a variable, a parameter, a field, an element or a getter is an error (E2052). It was accepted, although such a value never exists. Name the type of the one value, or use a table.
+- An interface or contract that declares a member with another type than the one it extends is an error (`E40B5`), and so are two extended interfaces or two merged `declare interface` blocks that disagree. No object could fit both. Give the member a type that fits both. ([Interfaces](language/interfaces.md#interface-inheritance))
 
 #### Classes, interfaces and annotations
 
@@ -381,6 +382,11 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `=` where a value belongs is explained: `if x = 1 then` suggests `==`, `print(name = 1)` says that an argument has no name, and `a = b = c` that an assignment has no value.
 - Syntax errors name a `match` without a `case`, a `repeat` without its `until`, a name that begins with a digit, a module written without quotes, a missing import name, and a value given to a field of an interface.
 - An unfinished expression at the end of a function no longer makes the compiler take the `end` for a mistake and report the next function as well.
+- What a condition tells about a getter, an entry such as `names[i]` and what `operator []` gives counts for the next read of it. `if item.label ~= nil then print(#item.label) end` was an error with `strict_nil`. ([Types](language/types.md#narrowing-a-type))
+- A loop, a `goto` that leads back, and the `catch` and `finally` of a `try` keep what is known about a variable they assign as long as every value fits. `while n < 5 do n = n + 1 end` was an error for `n: number?` behind a check for `nil`.
+- The enum shorthand also works beside `<`, `>`, `<=` and `>=`, as in `level > Low`. ([Enums](language/enums.md))
+- `x ^ 2` between constants gives the same digits as Lua 5.4, which multiplies.
+- `E403A`, a use before the definition has run, is also found through `__call`, default methods of interfaces, and functions kept in variables and tables. ([Functions](language/functions.md#definition-order))
 
 #### Types
 
@@ -459,6 +465,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `...number | string` in a function type and a list of results means `...(number | string)`, as it does for a parameter. The union contained the `...`, and no value fitted.
 - With reflection, functions and variables declared behind a `<close>` variable at the top of a file are recorded.
 - `<T implements T>` and other bounds with `implements` that lead back to themselves are reported (E2032). They crashed the compiler.
+- The overload a call takes is chosen at runtime where an argument comes from a getter, since the getter may give another value than when it was tested.
+- `value is Node` with a contract that refers to itself answers for a table that contains itself, instead of overflowing the stack.
 
 #### Classes, interfaces and annotations
 
@@ -524,6 +532,11 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A getter or an operator of an `extend` block is always one value. When its body returned several, all of them reached the arguments of a call and the entries of a table, and when it ended without one, `tostring(text.missing)` failed with `value expected`.
 - A variable without a type that starts with a class can be assigned a subclass of it: `local kind = Animal` and then `kind = Dog`. This was E2001.
 - Assigning a static field through a variable that holds the class, as in `Kind.count++`, no longer warns that it gives one object a field of its own (W407A).
+- A getter of an extension is still called where its value was tested before, as in `if type(text.size) == "number" then return text.size + 1 end`. The second read took a field that does not exist.
+- `self` in the default value of a field is an error also in a class written inside of a method. The checker took it for the object of the method, while the code read the new one. The same goes for `super:method()` there. ([Classes](language/classes.md))
+- The table of a class that extends another no longer counts as an object of the base class: `typeof Dog` is `"table"`, and `value is Animal`, `instanceof`, `match`, overloads and contracts agree.
+- A class implementing two interfaces that both declare a member is checked against both, not only against the first one.
+- `get constructor()` and `set constructor(value)` declare a property of that name. They were read as a field `get` and a constructor.
 
 #### Declaration files and the standard library
 
@@ -576,6 +589,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `reflect.create`, `invoke`, `annotationsOf`, `annotation` and `hasAnnotation` take the `nil` of a query that found nothing, as with `mode = "none"` or without `@reflect` in mode `annotated`, and give an empty result. They failed.
 - Errors of `fs`, and of `http` and `project` when they write files, name the path that is wrong. `fs.move` into a missing directory named the source. `fs.copy` of a missing file no longer creates the directory of the destination, and `fs.remove` deletes a link to nothing.
 - `fs.basename("a/b/")` is `"b"`. It was empty.
+- A member of an enum that a `declare module` describes without its values, as in `case Red`, is read from the module where the file imports the enum only as a type or not at all. It read a global that does not exist.
 
 #### Building, running and testing
 
@@ -622,6 +636,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A setting of `nebra.toml` written as a section, such as `[target]`, is reported at its own line with what it has to be.
 - `console.input`, `io.read`, `io.lines` and `io.stdin` share a piped input, in `nebra run`, `nebra test`, the REPL and compiled programs. Lines were lost when a program used more than one of them.
 - `nebra test` says when the `source` directory does not exist.
+- `minify = true` removes all white space and comments Lua does not need. It only removed the indentation and empty lines. Every statement still has a line of its own, so positions in errors and source maps stay exact.
+- `nebra compile` fails, as `nebra build` does, when an asset is missing or cannot be copied. It printed a warning and built a binary without the file.
 
 #### Packages
 
@@ -647,6 +663,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `nebra publish` and `nebra unpublish` without a login start it when the name has no scope and `--scope` is missing, instead of ending with an error.
 - The warning about an outdated registry index is printed once per command.
 - `nebra add`, `install` and `remove` recognize a repository however its address is written: `github:own/lib`, `https://github.com/own/lib.git`, `git@github.com:own/lib.git` and the name in the registry are one package and no longer a conflict.
+- `http.download` and `nebra upgrade` give up when the server sends nothing for 60 seconds. They waited forever. A slow download that keeps sending may take as long as it needs.
 
 #### REPL, documentation and other commands
 
@@ -687,6 +704,12 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - An `extend` member declared again in the REPL replaces the earlier one. Using it was ambiguous (E4065). `:load` reads a changed file again when a class or an extension already uses it.
 - A failed `nebra init` leaves no files behind, a failed `nebra create` no directories above the new one, and a failed `nebra migrate` puts the project back as it was.
 - `nebra migrate` stops with exit code 1 when `lux.toml` cannot be read. It ignored the file and could change the output directory.
+- The REPL reads an enum member written on its own, such as `paint(Green)` or `case Green`, as in a file. It was a global without a value, so the call got `nil` or reported E2007. A name that has a value in the session still means that value. ([REPL](toolchain/repl.md))
+- In the REPL `new Missing()`, `class A extends Missing` and other uses of a type that does not exist, and `self` in a static function, are errors as in a file. `declare` can use the types of earlier inputs, and every overload of a declared function stays.
+- `nebra docs` writes a page for a module that returns a function without a name, a call or a plain value. The entry has the name of the module and the comment above the `return`. The members of `return setmetatable(M, { ... })` are documented too.
+- `nebra create`, `nebra add file:...`, `nebra build`, `nebra run` and `:load` in the REPL say when a path is a file instead of a directory or the other way around. They said that it does not exist.
+- `nebra test --quiet` and `quiet = true` show the messages of the tests that fail, as `nebra test --help` says. Only their names were shown.
+- An error object without a text is reported as `(error object is a table value)`, or with the name of its class, by `nebra run`, `nebra test` and compiled binaries. They showed an address such as `table: 0x55d0c8a3f2b0`. The REPL shows the field `message` of an error object like the others do.
 
 #### Editor
 
@@ -752,6 +775,17 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The language server uses the last of several changes an editor sends at once, not the first.
 - Signature help appears for a method of a literal, such as `("x"):rep(`, also below another line and at the start of a function.
 - While a line is unfinished, the editor adds no messages that only follow from it, neither in the file itself nor in the files that import it. The messages that were there before stay. ([Editor Setup](getting-started/editor-setup.md))
+- The hover shows the side a declaration gets from `[sides]` in `nebra.toml` or from the `declare module` around it, not only that of its own `@side`.
+- Hover, go to definition and go to type definition work on the keys of a table literal and lead to the field they fill, also for quoted keys such as `["name"]`, for `order["name"]`, `Pick<Order, "name">` and the fields of `Partial<Order>`. Tables with the same fields lead to their own keys and types, not to those of the first one in the program.
+- In an annotation file the second parameter of `apply` is a parameter of its own for hover, references and rename. It was mixed up with the last field it has.
+- The names of arguments in an annotation, as in `@tag(caption = "x")`, have a hover, a definition and references.
+- A documentation comment belongs only to the first declaration of the line below it, in the editor, in `nebra docs` and in generated declaration files. The members of `enum Level Low High end` took over the comment of the enum. An annotation of several lines no longer separates a comment from its declaration.
+- The hover knows the getters and operators of an `extend` block, operators of classes, static fields, type parameters and labels. Type parameters have a definition.
+- The outline, the workspace symbols and the call hierarchy show getters and operators of an `extend` block as what they are, and the call hierarchy finds where operators and those getters are used. It showed names such as `__add`.
+- A parameter of a function type without a name, as in `(string) -> number`, is no longer shown as `arg0` in hovers, inlay hints and signature help.
+- Completion offers types in the key of a map type, in the type arguments of a call or a `new`, in types of several lines, after `instanceof` and `extend` and in lists of interfaces. It offers none in long texts such as `[[up: n]]`, and no annotations in texts.
+- Completion and signature help for the arguments of an annotation work when they take several lines.
+- The language server notices packages that `nebra install` puts into the project while a file is open.
 
 ## 0.5.25 (2026-12-30)
 
