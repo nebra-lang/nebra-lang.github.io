@@ -296,10 +296,11 @@ end
 - Types an export uses without exporting them are written along as `local`, also those another package keeps to itself. They stay the types of that package, so its functions take such a value.
 - A module that ends in a [`return` of its own](./modules.md#module-return) is marked with `@compiled(returns = "...")`, which names the member that describes the value. A default import has the type of that member, and it cannot be imported by name.
 - What an export needs from the declaration files of the project, such as the type of a host object, is written along too. A project that has these declaration files itself, or gets them from the package or another one, uses them instead: what a file written by hand declares counts, and of two generated files the first.
+- A value that holds a [class itself](./classes.md#instantiation), such as `export local kinds = { player = Player }`, is written as `table`, as no type can be written for it. Its static members can be read through it, `new` takes the name of the class.
 - Private members of a class are listed by name only, so a subclass elsewhere cannot use their names by accident.
 - Documentation comments, annotations such as `@side`, enum values, default parameters and default methods are kept.
 
-A project that installs the package gets the same types and the same errors from this file as from the sources, except that a [default import](./modules.md#namespace-import) of a declared module does not report names the module lacks. When a package ships both, its sources are used.
+A project that installs the package gets the same types and the same errors from this file as from the sources, except that a value holding a class itself is a `table` and that a [default import](./modules.md#namespace-import) of a declared module does not report names the module lacks. When a package ships both, its sources are used.
 
 `@compiled` is written by the generator only. It marks a type whose Lua code Nebra compiled, and names the module it is [reflected](../advanced/reflection.md) under, the export that holds a default method, or the Lua function of an overload where that is not the usual one. Leave it out of declarations written by hand.
 

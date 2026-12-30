@@ -58,14 +58,25 @@ local function rename(animal: Animal, name: string): nil
     animal.name = name
 end
 
-local kinds: { [string]: table } = { animal = Animal }
-print(kinds.animal == Animal)     -- true
-rename(new Animal("Rex", 5), "Bo")
+local kinds = { animal = Animal }
+local Kind = kinds.animal
+print(Kind == Animal)             -- true
+print(Kind.create("Bo").name)     -- Bo
+rename(new Kind("Rex", 5), "Bo")
 -- rename(Animal, "Bo")           -- E2001: expected 'Animal', but got 'class Animal'
+-- rename(Kind, "Bo")             -- E2001 as well
+-- print(Kind.name)               -- E4063: 'name' is a field of the instances of 'Animal'
 ```
 
-`any`, `table`, a variable without a type and a type parameter take a class, and so does an interface that the class
-[implements](./interfaces.md) if all of its members are static members of the class.
+A variable, a field, a table, a list or a function result without a declared type knows the class it holds, so all of
+this works through it as through the name of the class: static members, `new` with the class in a variable, comparing,
+and the errors for members only an instance has. A variable that starts with a class can be assigned a subclass of it.
+
+The type of a class itself cannot be written. `any`, `table` and a type parameter take a class, and so does an
+interface the class [implements](./interfaces.md), or a table type, whose members are all static members of the class. A type
+parameter with a bound such as `T extends Animal` stands for instances, so it does not take `Animal` itself (E4022). The
+[declaration file](declarations.md#auto-generation) of a library writes `table` for a value that holds one, so
+a project using the library reads its static members through it but creates instances with the name of the class.
 
 ### Lua Output
 
