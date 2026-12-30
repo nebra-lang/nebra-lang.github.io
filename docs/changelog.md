@@ -442,6 +442,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `typeof` tells `"nil"` for a missing entry held in a variable under `strict_nil`. It gave the declared type.
 - With `declare string: any`, `self` in methods of other untyped tables is no longer a `string`, and methods of strings are not unknown.
 - A member of a `declare enum` without values is found when a local variable has the name of the enum, and when the enum is imported under another name.
+- In an assignment to several variables, the values are checked with what was known before it. `node, list = node.next, { node.value }` was checked as if `node` had its new value already, which gave false errors with `strict_nil` (E2001, E2006).
 
 #### Classes, interfaces and annotations
 

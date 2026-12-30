@@ -144,13 +144,16 @@ print(#y)               -- y is `string` here
 local z: string = getInput() or error("no input")
 ```
 
-The narrowing lasts until the variable is assigned again, which restores its declared type. A function called in between
-that sets it to `nil` is not noticed, so test again after such a call:
+The narrowing lasts until the variable is assigned again. From then on the new value tells what the variable holds. The
+value in the declaration does not: `local size: number? = 5` may be `nil` for the checks until it is tested or assigned.
+A function called in between that sets the variable to `nil` is not noticed, so test again after such a call:
 
 ```nebra
 if y == nil then return end
 -- y: string
-y = nil                 -- allowed: the assignment ends the narrowing
+y = nil                 -- allowed: the type it was declared with counts
+y = "text"
+print(#y)               -- y is `string` again
 ```
 
 ## Configuration
