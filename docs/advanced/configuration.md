@@ -347,12 +347,14 @@ exhaustive_match = "none"     # default "none"
   where it matters.
 - **`strict_nil`** - assigning `nil` to a non-`?` variable is an
   error. See [Nilability](../language/nilability.md).
-- **`immutable_default`** - `local x = ...` is immutable by
-  default; you must spell `local mut x = ...` to allow reassignment.
-- **`deep_freeze`** - companion to `immutable_default`. Also
-  freezes data *referenced* by immutable locals via a `__newindex`
-  metatable trap. Adds runtime overhead on table writes - opt in
-  only when you genuinely need it.
+- **`immutable_default`** - `local x = ...`, loop variables and imported
+  names cannot be assigned to; spell `local mut x = ...` to allow it. See
+  [Mutability](../language/variables.md#mutability).
+- **`deep_freeze`** - extends immutability to the tables held by immutable
+  locals: the compiler reports assignments through them, and a table literal
+  held by one rejects new keys at runtime through a `__newindex` metatable
+  trap. Existing fields and nested tables are not protected at runtime. See
+  [Deep Freeze](../language/variables.md#deep-freeze).
 - **`exhaustive_match`** - how strictly the compiler checks
   `if`/`elseif`/`match` chains over unions and enums:
     - `"none"` - no check (default)
