@@ -91,11 +91,13 @@ Every registry entry is keyed by a stable id of the form:
 The module segment is the module path of the file the declaration is written in: its
 path from the source directory, without the extension - the same path you import it by.
 A `Weapon` class in `src/main.neb` is `main::Weapon`, a `MainHUD` in
-`src/Client/Index.neb` is `Client/Index::MainHUD`, so the same name in two files never
-collides. A type from a dependency is named the way that dependency's own build names it:
+`src/Client/Index.neb` is `Client/Index::MainHUD`, so the same name in two files of a
+project never collides. A type from a dependency is named the way that dependency's own build names it:
 by its path from the dependency's source directory, without the name of the package. A
 `Player` in `src/model/player.neb` of the package `shop` is imported from
-`shop/model/player` and reflected as `model/player::Player`. Ids are stable across files and builds: a cross-module
+`shop/model/player` and reflected as `model/player::Player`. Two packages that declare the same name
+in a module of the same path, such as a `Config` in the `init.neb` of both, share an id, and the
+registry keeps the one that was loaded last. Ids are stable across files and builds: a cross-module
 reference and the definition itself always produce the same id, so `reflect.get(id)`
 resolves a type no matter which file asked for it.
 
