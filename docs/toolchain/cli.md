@@ -124,6 +124,8 @@ The program runs in the directory you start `nebra run` in, so relative paths in
 
 Input you pipe in is read line by line and each line once, whether the program asks for it with `io.read`, `io.lines` or a prompt of the global `console` such as `console.input`. The same holds under `nebra test`, in the REPL and in a compiled binary.
 
+A request of the global `http` may take 60 seconds as a whole, from the connection to the last byte of the response, or as long as its option `timeout` says. `http.download` has no limit for the whole file: it goes on while the server sends something, however slowly, and fails once nothing has arrived for 60 seconds.
+
 ```bash
 nebra run                       # project mode, entry from nebra.toml
 nebra run --verbose foo bar     # the project, with three arguments
