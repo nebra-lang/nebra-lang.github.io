@@ -8,7 +8,7 @@ description: "What changed in each Nebra release, newest first."
 
 All notable changes to Nebra are listed here, newest first. Entries under **Breaking** can make code that compiled before report errors; they are listed first so you can check them before upgrading.
 
-## Unreleased
+## 0.6.0 (2026-12-30)
 
 ### Breaking
 
@@ -710,7 +710,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Pages `generate_docs` wrote for a module that is gone are removed by the next build.
 - `nebra docs` no longer writes outside of its directory for a module declared with `../` in its name, and `:` in the name of a module becomes `-` in the name of its page.
 - `nebra build` with `generate_docs` works for a package that holds only annotations.
-- `nebra upgrade` on Windows replaces `neb.exe` as well. The version that is installed now still replaces only itself, so run `nebra upgrade --force` once afterwards, or `neb upgrade`.
+- `nebra upgrade` on Windows replaces `neb.exe` as well. Versions up to 0.5.25 still replace only themselves, so after upgrading from one of them run `nebra upgrade --force` once, or `neb upgrade`.
 - `nebra upgrade` ends with an error and exit code 1 when the program cannot be replaced, for example on a read-only file system, and no longer says that the update will land shortly.
 - `nebra docs` documents names a module re-exports, and what a module returns: a class, a function or the members of its table (`function M.go()`, `M.version = "1.0"`). Such modules had an empty page or none.
 - `nebra docs` of a types-only package lists every module once, shows what `export declare` declares and leaves out types marked `local`.

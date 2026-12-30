@@ -205,7 +205,7 @@ The refactorings are offered on a selection or on the name under the cursor:
 | Inline | Replaces the uses of a local with its value and removes it |
 | Organize imports | Sorts the imports, merges those of one module and removes unused names |
 
-In versions after 0.5.25 they are offered only where the program does the same afterwards. A call,
+Since 0.6.0 they are offered only where the program does the same afterwards. A call,
 for example, cannot be inlined into a loop, and `t.n` cannot be inlined past an assignment to it. When
 an action you expect is missing, that is usually the reason. They are not offered either while the file
 does not parse. An import nothing of which is used becomes `import "module"` when loading the module
