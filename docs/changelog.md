@@ -446,6 +446,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Without `strict_nil`, `typeof (count or "none")` and `text or false` in an interpolated string look at the value when the type of the left side has no `nil`. The first gave `"number"` for a missing `count`, the second failed with a concatenation error. An overload is found for such a value as well (E4046).
 - `for i in (1..3) do` runs over the range as without the parentheses. It was an error (E2031).
 - `reflect.Of(kept)` gives the entry of the enum when the variable `kept` holds an enum itself, as it does for a class. It described the table of its members.
+- `(string, number)?` as the type of what a function returns makes each result nullable, and `(Config, nil) | (nil, string)` joins the results position by position. The first value had the whole group as its type, so `local text, count = read(path)` could not be used.
 
 #### Classes, interfaces and annotations
 

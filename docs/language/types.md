@@ -215,6 +215,13 @@ A variable holds one value, so a tuple is the type of what a function returns, n
 Lua, a call written last in a list gives all of its values, as in `print(multi())` or
 `{ multi() }`, and one written before others or in parentheses gives the first only.
 
+`(string, number)?` makes each of the results nullable, and a union of tuples joins them position by position:
+
+```nebra
+function read(path: string): (string, number)?      -- the same as (string?, number?)
+function load(path: string): (Config, nil) | (nil, string)   -- the same as (Config?, string?)
+```
+
 ## Variadic Return Types
 
 Use `...T` to return an arbitrary number of values of type `T` - the counterpart of a variadic
