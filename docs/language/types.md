@@ -211,14 +211,16 @@ local text, count, done = multi()       -- string, number, boolean
 local first: string = multi()           -- a single variable takes the first value
 ```
 
-A variable holds one value, so a tuple is the type of what a function returns, not of a variable. As in
+A variable holds one value, so a tuple is the type of what a function returns, not of a variable, a parameter or a field (E2052). As in
 Lua, a call written last in a list gives all of its values, as in `print(multi())` or
 `{ multi() }`, and one written before others or in parentheses gives the first only.
 
 ## Variadic Return Types
 
 Use `...T` to return an arbitrary number of values of type `T` - the counterpart of a variadic
-parameter. It is valid as a function return type or as the trailing element of a tuple return:
+parameter. It is valid as a function return type or as the trailing element of a tuple return, and for the last parameter in
+the type of a function. In the middle of a tuple it takes the types behind it along, as nobody knows where they start:
+`(string, ...number, boolean)` is `(string, ...(number | boolean))`.
 
 ```nebra
 function forward(arr: number[]): ...number
@@ -269,7 +271,7 @@ end
 
 A literal type is used like its base type, so `mode .. "!"`, `#mode` and `level + 1` work, and it fits wherever its base type does. A plain `string` does not fit a literal type, since it may hold any text. A literal keeps its literal type only where one is expected; `local name = "fast"` is still a `string`.
 
-Comparing with a value the type does not hold is a warning (E2030), since a misspelled `mode == "fsat"` would never be true. So is comparing values of two enums, or of two other types that have nothing in common, unless both of them may be `nil` and equal by that: without [`strict_nil`](./nilability.md) that is every variable.
+Comparing with a value the type does not hold is a warning (E2030), since a misspelled `mode == "fsat"` would never be true. So is comparing values of two enums, or of two other types that have nothing in common, such as a table and a number, unless both of them may be `nil` and equal by that: without [`strict_nil`](./nilability.md) that is every variable.
 
 ## `keyof` and Indexed Access Types
 
@@ -699,7 +701,8 @@ local function size(value: string | string[] | number): number
 end
 ```
 
-What is known lasts until the variable is assigned again. After a branch that always leaves, by `return`,
+What is known lasts until the variable is assigned again. The checks go by the assignments of the function itself: a call in between that changes the
+variable or field somewhere else does not end it, so test again after such a call. The generated code does not rely on a test from before the call. After a branch that always leaves, by `return`,
 `break`, `error` and the like, the rest of the block knows that its condition was false. A function that is
 called later does not know what a condition around it told about a variable that changes.
 

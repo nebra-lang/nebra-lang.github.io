@@ -137,10 +137,11 @@ runtime via its metatable stamp:
 
 ```nebra
 local w: any = makeSomething()
-print(reflect.typeOf(w).name)   -- the real class/enum name, or the primitive kind
+print(reflect.typeOf(w).name)   -- the real class name, or the primitive kind
 ```
 
-For a reflected class or enum instance it returns that entry; for anything else it
+For an instance of a reflected class, and for a class or enum itself, it returns that entry. The members of an
+enum are plain numbers and strings at runtime, so for them, as for anything else, it
 returns a `{ kind = "primitive", name = type(v) }` descriptor. `reflect.dynamic`
 is an alias used as the fallback when `reflect.Of` is handed a statically-`any`
 value.

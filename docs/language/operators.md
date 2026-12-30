@@ -106,7 +106,8 @@ obj.count~~
 ```
 
 The value is a number, or an instance of a class whose [`operator +`](./classes.md#operator-overloading) or `operator -`
-takes a number and gives a value that fits the variable. An element that is read through an
+takes a number and gives a value that fits the variable. A variable with a literal type such as `1 | 2`, with an enum or with a type parameter as
+its type cannot be stepped, since the result is any number (E2001). An element that is read through an
 [`operator []`](./classes.md#operator-overloading), of a class or of an extension, needs an `operator []=` as well.
 
 On its own, as in `x++`, it compiles to `x = x + 1`. Where the value is used, the assignment is written in front of
@@ -236,7 +237,7 @@ print(typeof myDog)         -- "Dog"
 print(typeof Colors.Red)    -- "Colors" (when static type is known as enum)
 ```
 
-A value that is `nil` gives `"nil"`, whatever type it is declared with. Where the compiler knows the type and that there is a value, as for literals, results of operators or with [`strict_nil`](./nilability.md#strict-nil-mode), it writes the name into the output. A variable of a primitive type becomes `type(value)`, and an enum, whose values are plain numbers and strings at runtime, is told by its static type. For anything else a runtime helper walks the metatable chain for a `__name` marker and falls back to `type()`. A class itself, `typeof Dog`, is a `"table"`.
+A value that is `nil` gives `"nil"`, whatever type it is declared with. Where the compiler knows the type and that there is a value, as for literals and results of operators, it writes the name into the output. A variable of a primitive type becomes `type(value)`, and an enum, whose values are plain numbers and strings at runtime, is told by its static type. For anything else a runtime helper walks the metatable chain for a `__name` marker and falls back to `type()`. A class itself, `typeof Dog`, is a `"table"`.
 
 ### `instanceof`
 

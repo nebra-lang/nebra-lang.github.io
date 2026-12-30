@@ -14,8 +14,8 @@ An interface member is declared with either `method` or `function`, and the keyw
 how it is called:
 
 - **`method`** declares an instance method. It receives the value it is called on as `self`,
-  so it is called with a colon: `value:area()`. Calling it with a dot is rejected with
-  `ErrInterfaceMethodNeedsColon`, because `.` would not pass the receiver.
+  so it is called with a colon: `value:area()`. Calling it with a dot is rejected
+  (E402E), because `.` would not pass the receiver.
 - **`function`** declares a plain function member, called with a dot: `value.describe()`. This
   is how module-shaped declarations are written, such as the stdlib's `declare interface
   StringLib` together with `declare string: StringLib`, whose members are called as

@@ -54,6 +54,9 @@ can live in one project. Most Lua files need only a few changes after renaming t
 - A local keeps the type of its first value. Annotate one that is to hold several, as in `local value: any = 1`.
 - A name is declared once in each block. Assign to it instead of writing `local` again.
 - A call with more arguments than the function takes is an error, unless its last parameter has no type.
+- `+` with a string joins text: `"10" + 1` is `"101"`. Write `tonumber(text) + 1`. With `concat_operator = ".."` under `[code]`, the compiler reports such a `+` instead.
+- `1 .. 2` is a [range](language/control-flow.md#ranges). Write `tostring(1) .. 2` to join two numbers.
+- Lua 5.1 drops the backslash of an unknown escape such as `"\."`, which is an error here. `\x`, `\z` and `\u{}` have the meaning of Lua 5.4.
 - These words are keywords and cannot be the name of a variable: `abstract`, `as`, `async`, `await`, `case`, `catch`,
   `class`, `constructor`, `continue`, `declare`, `defer`, `enum`, `export`, `extend`, `extends`, `finally`, `guard`,
   `implements`, `import`, `instanceof`, `interface`, `is`, `keyof`, `match`, `module`, `mut`, `new`, `override`,

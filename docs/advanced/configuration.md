@@ -415,7 +415,7 @@ exhaustive_match = "none"     # default "none"
   whose type would be `any` because nothing tells it. Forces the
   codebase to spell out every type. Declaration files, installed
   packages and annotation files may still use `any`, and so may a local
-  named `_`. Most projects keep this `true` and use type narrowing
+  named `_`. `table`, a table with anything in it, is allowed. Most projects keep this `true` and use type narrowing
   where it matters.
 - **`strict_nil`** - assigning `nil` to a non-`?` variable is an
   error. See [Nilability](../language/nilability.md).

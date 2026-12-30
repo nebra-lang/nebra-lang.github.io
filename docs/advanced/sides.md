@@ -120,9 +120,7 @@ member again.
 When a mismatch is found:
 
 ```
-Semantic#ErrSymbolWrongSide:
-Symbol 'Player.Kick' is server-side only and cannot be used in
-this client+shared-side file
+error[E6002]: Symbol 'Player.Kick' is server-side only and cannot be used in this client+shared-side file
 ```
 
 Errors stay normal compile errors, so your editor underlines the offending

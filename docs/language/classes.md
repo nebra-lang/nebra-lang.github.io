@@ -64,8 +64,8 @@ rename(new Animal("Rex", 5), "Bo")
 -- rename(Animal, "Bo")           -- E2001: expected 'Animal', but got 'class Animal'
 ```
 
-`any`, `table`, a variable without a type and a type parameter take a class, and so does an interface whose members
-are all static members of the class.
+`any`, `table`, a variable without a type and a type parameter take a class, and so does an interface that the class
+[implements](./interfaces.md) if all of its members are static members of the class.
 
 ### Lua Output
 
@@ -178,7 +178,7 @@ end
 > practical consequences:
 >
 > - Instance methods must be called with **`obj:method(args)`** (colon).
->   Writing `obj.method(args)` is rejected with `ErrInstanceMethodNeedsColon`
+>   Writing `obj.method(args)` is rejected (E4029)
 >   because `.` would leave `self` as `nil` at runtime.
 > - Static methods are stored separately and dispatched via **`Class.method(args)`**
 >   (dot). Calling them with a colon is an error.
@@ -942,7 +942,7 @@ operators: `v[0]` on an extended `Vec` calls the extension's `operator []` with 
 ### Sharing extensions between modules
 
 An `extend` block is local to its module. Write `export extend` to let other modules use it: a
-module that imports the declaring one, with any form of `import`, may use its exported extensions.
+module that imports the declaring one, with any form of `import` except `import type`, may use its exported extensions.
 
 ```nebra
 -- units.neb

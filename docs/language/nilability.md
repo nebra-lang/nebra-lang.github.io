@@ -144,7 +144,8 @@ print(#y)               -- y is `string` here
 local z: string = getInput() or error("no input")
 ```
 
-The narrowing lasts until the variable is assigned again, which restores its declared type:
+The narrowing lasts until the variable is assigned again, which restores its declared type. A function called in between
+that sets it to `nil` is not noticed, so test again after such a call:
 
 ```nebra
 if y == nil then return end

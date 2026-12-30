@@ -101,7 +101,8 @@ local label = match code
 end
 ```
 
-Match expressions also support guards and type bindings.
+Match expressions also support guards and type bindings. Without an arm for its value, the expression gives `nil`. Under
+[`strict_nil`](./nilability.md#configuration) its type says so, unless the arms cover every value.
 
 ## Exhaustive Matching
 
