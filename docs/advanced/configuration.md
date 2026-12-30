@@ -59,7 +59,8 @@ of the project; `nebra compile` starts `main` or `index`.
 Directory the transpiled Lua files are written to (relative to the project
 root). `nebra build` removes what earlier builds left here unless `--no-clean`
 is passed. Files written since the build started, such as by a pre-build
-script, stay. A directory that is not one of its own is left alone with a
+script, stay, and so do hidden entries, such as the `.git` of an output
+directory that is a checkout of its own. A directory that is not one of its own is left alone with a
 warning: the project root, one outside the project, one containing the source
 directory, `nebra.toml` or installed packages, and a symbolic link.
 
@@ -100,7 +101,9 @@ Settings from the preset can be overridden by anything in your own file
 ### `minify` (bool, default `false`)
 
 Strip whitespace and comments from the generated Lua. Mainly useful when
-shipping to environments that load source at runtime.
+shipping to environments that load source at runtime. Every statement keeps a
+line of its own, which costs nothing compared with a blank, so positions in
+errors and source maps stay exact.
 
 ### `generate_docs` (bool, default `false`)
 
