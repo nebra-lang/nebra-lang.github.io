@@ -229,3 +229,17 @@ end
 A `never` function may not return a value, and the compiler rejects it if any path can reach its
 end. Code after a call to one is reported as unreachable. See
 [The `never` Type](./types.md#the-never-type).
+
+## A Parenthesis at the Start of a Line
+
+As in Lua, a line break does not end a statement. A line starting with `(` goes on with the call or value the line
+above ends with:
+
+```nebra
+local handler: any = getHandler()
+prepare(handler)
+(handler as Service):start()    -- warning: calls the result of prepare(handler)
+```
+
+This means `prepare(handler)(handler as Service):start()`, so the compiler warns about it. End the line above with `;` to start
+a new statement. If the call is meant, write the `(` on the line of what it calls.
