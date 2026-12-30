@@ -56,6 +56,12 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `Player.heal()` for a method of an instance is E2033. Create an object first, or pass one: `Player.heal(player)`.
 - The value of an enum member has to be a constant: a number, a string, or an operation on them such as `1 << 3`. Anything else was counted as if the member had no value. ([Explicit values](language/enums.md#explicit-values))
 - `allow_any = false`, and with it `preset = "strict"`, also asks for the type of a class field that has neither a type nor a default value.
+- Inside a generic function or class only a `T` fits a `T`, also as the argument of a call: `f(5)` for a callback `f: (T) -> nil` and `self:set(5)` in a `Box<T>` are E2001, and `Cage<U>` is E4022 when `U` lacks the bound of `Cage`. They were accepted. Pass a value of the type parameter, or add the bound. ([Generics](language/types.md#generics))
+- A type that violates a bound naming its own type parameter, as `max(1, 2)` for `max<T implements Comparable<T>>`, is E4022 instead of E2001, reported once for a call.
+- An unknown field of a list is an error (E2012): `list.push(3)`, `list.length`, `list["x"]`. It was `any`. Use `table.insert` and `#`, or leave out the annotation of a list that gets fields. ([Fields added later](language/tables.md#fields-added-later))
+- `table.insert(list, value)` checks the value where the type of the list is written, as in `local names: string[]`. ([Fields added later](language/tables.md#fields-added-later))
+- In a function with `...: number` the values in `...` are numbers: `local text: string = ...` and `return { ... }` for a `string[]` are errors. They were `any`. ([Varargs](language/functions.md#standard-varargs))
+- The operators of a table with `meta __add` and the like check their operands: `a + "x"` is an error for a `meta __add: (any, number) -> string`. ([Meta fields](language/types.md#meta-fields))
 
 #### Classes, interfaces and annotations
 
@@ -129,6 +135,9 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The documentation lists what every operator and metamethod does on each target. ([Operators per target](language/classes.md#operators-per-target))
 - Fields of classes, enum members, getters and setters, methods of an `extend` block, functions in tables and arguments of annotations can be named like Nebra's keywords, such as `match: string`, except for a field or enum member called `as`, `is` or `instanceof`. A module member of such a name is imported with `import { match as other }`.
 - The 64-bit integers and imaginary numbers of LuaJIT, such as `1LL`, `0x10ULL` and `2.5i`, are read on the target `jit` and typed `any`. On the others they are an error (`E1020`).
+- A table type with `meta __call` can be called, with its arguments checked. `meta __newindex` types the fields that are assigned, and `meta __index` may be a table. ([Meta fields](language/types.md#meta-fields))
+- A generic function given as a callback has the types the callback gets: `map(names, identity)` is a `string[]`.
+- `table.pack(...)` gives a table with `n: number`.
 
 #### Modules and declaration files
 
@@ -224,6 +233,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A malformed number such as `0x`, `1e` or `12px` is reported where it stands, not at the start of the next line.
 - One mistake gives one error: `x += 2`, `x == 1`, `x ? 1 : 2` and `f()++` no longer report the correct line after them as well. `%=`, `??=` and a `==` in place of `=` get advice of their own.
 - A keyword such as `match` or `new` used as the name of a variable or parameter is reported once, and the rest of the file is checked with it as that name. It led to errors at each use and hid others.
+- The errors for `new Box<number>()`, for statements behind the `else` of a `guard` and for `case n when n > 5` say what to write instead, and lead to no further ones.
 
 #### Types
 
@@ -253,6 +263,18 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - In a declared enum, members without a value stand for whatever the host gives them; the compiler no longer takes them for 0, 1 and 2 in constant expressions.
 - `self` in `function string:trim()` is a string.
 - Messages about the operands of `#`, `..` and `<` no longer recommend `as string or table`, which is no type, and those about the rules of a contract name the type of the field.
+- Calls of generic functions, `new`, static functions and recursive calls are inferred inside of generic functions and classes, too: `function wrap<U>(value: U): U return identity(value) end` compiles. ([Generics](language/types.md#generics))
+- The bound of a type parameter may name others: `function get<K extends keyof T>(key: K): T[K]` works in a `class Record<T>`, `<T, C extends Container<T>>` tells `T` from the container, and `<T implements Comparable<T>>` is checked with the class it stands for.
+- The names of the fields of `User` fit `keyof T` for a `T extends User`, and `T["name"]` has the type of that field.
+- In `condition and x or y`, `y` knows that the condition was false when `x` is never `nil` or `false`: `a is number and 1 or #a` and, with `strict_nil`, `list == nil and 0 or #list` compile. ([Narrowing](language/types.md#narrowing-a-type))
+- `local isNumber = function(x: any): x is number ... end` narrows like a declared function, also as a field, and a wrong parameter name in it is reported. ([Type predicates](language/types.md#type-predicates-custom-guards))
+- A list of tables with different fields has the fields of all of them, those that one table lacks as optional ones. So do functions returning different tables, `cond and a or b` and `match`. ([Tables with different fields](language/tables.md#tables-with-different-fields))
+- A table with fields takes list elements later, as in `local stack = { top = 0 }` and `stack[1] = "a"`, a key such as `rule["primary-output"]` is a field like any other, and `local b = a` is another name for the table in `a`. A table with fields added later can be replaced by one without them. ([Fields added later](language/tables.md#fields-added-later))
+- A value of a type parameter bound to a function type can be called, and one of a union when each of its types can be called: `function run<F extends (number) -> string>(f: F)` calls `f(1)`.
+- `//`, `#`, comparisons and bitwise operators call the metamethods of a table with `meta` fields on 5.1, 5.2 and LuaJIT, too.
+- An extension applies to every value that fits the type it names: `extend { x: number }` to tables and objects with more fields, `extend (number) -> number` whatever the parameters are called, `extend "left" | "right"` to those literals and `extend table` to every table. Extension operators work on a `T extends Vector`. ([Extended types](language/classes.md#extended-types))
+- Of several extensions that fit, the most specific one is used, whatever the order of files. For a `string` with extensions of `string?` and `string | number` it depended on which file was read first.
+- A value of a type parameter whose bound is a union fits that union: `<S extends "left" | "right">` can be given to a `"left" | "right"`.
 
 #### Classes, interfaces and annotations
 
