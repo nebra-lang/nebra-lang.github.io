@@ -172,6 +172,19 @@ local clamped = math.Clamp(5, 0, 1)
 
 `function math.Clamp(...) ... end` alone gives the function to the program, but not to the type `MathLib`.
 
+What is added to a generic interface names its type parameters in its own head, in the same order. Their names may differ, their
+number may not (`E4021`). Members that do not need them can leave the head without any:
+
+```nebra
+declare interface Stream<T>
+    method read(): T
+end
+
+declare interface Stream<Item>
+    method peek(): Item
+end
+```
+
 Interfaces written in source code are declared once; a second one of the same name is an error.
 
 A variable of the standard library can be replaced: `declare utf8: PlatformText` in a declaration

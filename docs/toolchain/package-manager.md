@@ -189,7 +189,7 @@ After install, the compiler reads `nebra_modules/`:
 - `.d.neb` files in any installed package are loaded as type-only declarations - their types become available to the type checker, but no Lua code is generated for them.
 - The annotation files a package lists under `annotations` are loaded.
 
-A dependency is not compiled with your project: the `.neb` sources of a package only provide types, and the package has to ship the Lua it was built to. The compiler warns when a value is imported from a package that has no `.lua` file for the module.
+A dependency is not compiled with your project: the `.neb` sources of a package only provide types, and the package has to ship the Lua it was built to. The compiler warns when a value is imported from such a source and the package has no `.lua` file for it. It does not for a module that a package only declares in a `.d.neb`: such a package describes Lua that comes from elsewhere, such as the host.
 
 The sources of a package are read the way its author wrote them. Its own `nebra.toml`, or the defaults when it has none, decides about `target`, `[rules]` and everything in `[code]`, such as `string_interpolation`, `concat_operator` and `index_base`; the settings of your project do not apply to them. What the compiler would find fault with inside of a package is not reported, since only its author can change it. Two things are, because the package cannot give its types without them: a syntax error, and an import of a module or name that does not exist.
 
