@@ -25,9 +25,9 @@ Two pieces fit together:
    bits a file is **allowed to reach**. A file in `src/Server/**` typically
    accepts `["server", "shared"]`.
 
-A reference type-checks if every bit in the symbol's side mask is contained in
-the file's accepted mask. Unannotated symbols carry an implicit "any" side and
-are reachable from any file (so existing code keeps working).
+A symbol can be used when the file accepts one of the sides it is available on.
+Unannotated symbols carry an implicit "any" side and are reachable from any file
+(so existing code keeps working).
 
 ## Annotating declarations
 
@@ -66,8 +66,10 @@ but individual methods carry their own side mask. A `client` file that calls
 works.
 
 You can list multiple sides if a symbol is genuinely available on more than
-one (`@side(client, server)`). Writing `@side(client, server, shared)` is the
-same as not annotating at all - it means "reachable from anywhere".
+one. What exists on the client and on the server exists everywhere, so
+`@side(client, server)` can be used in every file, shared ones included, the
+same as without the annotation. A side that does not exist and an empty
+`@side()` are errors.
 
 ## Configuring file scopes
 
@@ -89,24 +91,28 @@ allowed to use.
   here will run on both sides, so it must not depend on anything that's only
   available on one of them.
 
-Files that don't match any glob default to "any" - unrestricted. Build
+A file matched by several globs accepts the sides of all of them; a more
+specific glob does not replace a wider one. Files that don't match any glob
+default to "any" - unrestricted. Build
 incrementally: start with one folder under `[sides]`, expand from there.
 
 ## What gets checked
 
-Two compiler passes split the work:
+Every use of a symbol, wherever it is written:
 
-1. **`CheckSides`** runs right after type-ref resolution. It walks every
-   resolved top-level `NameRef` in the file's body - variable uses, function
-   calls, type annotations, `new T(...)`, `instanceof`, `extends` /
-   `implements` clauses - and validates the symbol's `@side` mask against the
-   file's accepted mask.
-2. **`CheckMemberSides`** runs after type inference (when receiver types are
-   known) and walks every `DotAccessExpr` / `MethodCallExpr` / `NewExpr`. It
-   resolves the receiver's class or interface type, locates the member, and
-   checks the member's `@side`. Member side annotations inherit through the
-   base class / interface chain - annotating a method on the base class
-   covers all child classes that don't shadow it.
+- **Names**: variables, function calls, `new`, `instanceof`, `is`, `as`, type
+  patterns, type annotations, `extends` and `implements`, and the bounds of type
+  parameters.
+- **Members** of classes and interfaces, looked up on the type of the value:
+  fields, methods, static functions, constructors with `new` and `super(...)`,
+  `super:method()`, and members by key such as `player["Secret"]`. On a type
+  parameter they come from its bound. The getter and the setter of a property
+  are checked on their own: reading needs the one, assigning the other.
+- **Operators**: `a + b`, `#a`, `a[key]`, `a(...)` and the others a class declares.
+
+A method with several overloads can be called when one of them is available. The
+side of a member holds for the classes that inherit it, unless they declare the
+member again.
 
 When a mismatch is found:
 
@@ -121,7 +127,7 @@ reference and your CI fails the build.
 
 ## Imports
 
-A module belongs to the sides its file accepts. Importing one is an error when it accepts a side the importing file does not, because that side would not have the file at runtime:
+A module runs on the sides its file accepts, and on both when it accepts only `shared`. Importing one is an error when the importing file also runs on a side the module does not, because the file would be missing there at runtime:
 
 ```nebra
 -- src/Shared/recipes.neb
@@ -133,11 +139,6 @@ Side-effect imports, glob imports and `export { } from` are checked the same way
 
 ## Notes & limits
 
-- `@side` works on whole declarations **and** on individual class /
-  interface members (methods, fields, constructors, getters/setters,
-  operators). A class type without `@side` on the type itself but with
-  `@side` on its methods is the typical pattern for shared types with
-  side-scoped behaviour.
 - A child class that re-declares a parent member without an explicit
   `@side` is treated as **unrestricted** - the override intentionally
   drops the parent's restriction. Annotate the override too if you want
