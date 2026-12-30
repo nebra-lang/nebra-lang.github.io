@@ -288,7 +288,7 @@ end
 
 A project that installs the package gets the same types and the same errors from this file as from the sources, except that a [default import](./modules.md#namespace-import) of a declared module does not report names the module lacks. When a package ships both, its sources are used.
 
-`@compiled` is written by the generator only. It marks a type whose Lua code Nebra compiled, and names the module it is [reflected](../advanced/reflection.md) under, the export that holds a default method or the module a type is originally from. Leave it out of declarations written by hand.
+`@compiled` is written by the generator only. It marks a type whose Lua code Nebra compiled, and names the module it is [reflected](../advanced/reflection.md) under, the export that holds a default method, or the Lua function of an overload where that is not the usual one. Leave it out of declarations written by hand.
 
 ## Loading Global Declarations
 

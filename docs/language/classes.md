@@ -283,8 +283,8 @@ Each overload is emitted under its own name, and a call whose overload is known 
 reaches it directly. `Color.new` remains and picks the overload from the arguments at runtime, for
 a value typed `any` and for Lua code calling it. `super(args)` picks among the base class's
 constructors the same way, and a subclass without a constructor of its own takes all of them.
-Two constructors of the same parameter types are an error, and so are arguments no constructor
-takes. Under `strict_nil`, a field must be initialized by every constructor.
+Two constructors whose parameter types are the same, or the same at runtime, are an error, and so
+are arguments no constructor takes. Under `strict_nil`, a field must be initialized by every constructor.
 
 ## Override
 

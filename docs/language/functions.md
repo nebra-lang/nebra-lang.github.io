@@ -245,17 +245,45 @@ overload at runtime from the number and the types of its arguments. It handles c
 arguments typed `any`, functions passed around as values, and calls from other modules:
 
 - Primitives are told apart by `type()`.
+- Literal types and enums are told apart by their values, so an overload taking `"on"` is tried
+  before one taking `string`.
 - Classes are told apart by their class, so an overload taking `Square` is tried before one
   taking the `Shape` it extends.
 - Interfaces are recognised by the interfaces a class implements.
+- Lists, maps and struct types are plain tables. They are told from objects of a class, but not by
+  what they contain: with an overload for `number[]` and one for `string[]`, a list typed `any` goes
+  to the first of them.
+- An overload with a parameter for every argument is tried before one that would drop some.
 - A varargs overload is tried last and catches whatever the others do not.
+
+The order in which the overloads are written does not matter.
+
+As in Lua, arguments beyond the parameters are dropped when the last argument is a call giving
+several results, or when the caller does not know the function, as in a callback:
+
+```nebra
+function show(x: number): string
+    return "number"
+end
+
+function show(x: string): string
+    return "string"
+end
+
+print(show(("a"):gsub("a", "b")))    -- string, the number of replacements is dropped
+```
 
 Like in Java or C#, the compiler chooses by the type a value has where it is called. A `Square`
 held in a variable typed `Shape` goes to the `Shape` overload. Only an argument typed `any` is
 matched by its runtime value.
 
 Two overloads with the same parameter types are an error, even if their return types differ,
-since no call could choose between them. Class methods overload the same way, including methods
+since no call could choose between them. So are two whose types are the same at runtime
+(`E4078`), such as two function types, two struct types, or `List<number>` and `List<string>`: the
+dispatcher could not tell them apart. Give them different names, or one parameter with a union type.
+
+A function of your own that has the name of a generated one, such as `format__number`, keeps it, and
+the overload gets another name. Lua code should therefore call the plain name. Class methods overload the same way, including methods
 a subclass adds to or overrides from its base class.
 
 ## Multi-Return
