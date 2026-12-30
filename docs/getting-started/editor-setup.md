@@ -42,13 +42,40 @@ The extension activates on any `.neb` or `.d.neb` file, finds `nebra` on your `P
 | Setting | Default | What it does |
 |---------|---------|--------------|
 | `nebra.serverPath` | `""` | Path to the `nebra` executable. Empty means "find `nebra` on `PATH`". |
+| `nebra.inlayHints.types` | `true` | Show the inferred type of locals declared without an annotation. |
+| `nebra.inlayHints.parameterNames` | `true` | Show parameter names before the arguments of a call. |
+| `nebra.sideMarkers` | `"hover"` | Where to show which [side](../advanced/sides.md) code runs on. `"hover"` shows it in the hover only, `"declarations"` adds a colored box to every declaration, `"all"` also to every use of something restricted to a side, `"off"` shows it nowhere. |
+| `nebra.diagnostics.delay` | `120` | Milliseconds the server waits after typing stops before it updates diagnostics. |
 | `nebra.trace.server` | `"off"` | LSP traffic logging. Set to `"messages"` or `"verbose"` when reporting a bug. |
+
+The boxes are orange for the client, blue for the server and green for both. Change the colors with
+`nebra.sideClient`, `nebra.sideServer` and `nebra.sideShared` under `workbench.colorCustomizations`.
 
 ### Commands
 
 | Command | What it does |
 |---------|--------------|
 | `Nebra: Compile this file` | Compiles the active file through the language server, without leaving the editor. |
+| `Nebra: Build the project` | Runs `nebra build`. |
+| `Nebra: Run the project` | Runs `nebra run`. |
+| `Nebra: Run the tests` | Runs `nebra test`. |
+| `Nebra: Watch and rebuild the project` | Runs `nebra watch`. |
+| `Nebra: Install the dependencies` | Runs `nebra install`. |
+| `Nebra: Compile a standalone binary` | Runs `nebra compile`. |
+| `Nebra: Generate the documentation` | Runs `nebra docs`. |
+| `Nebra: Run a nebra command...` | Asks for the arguments and runs `nebra` with them, such as `add github:owner/repo@v1`. |
+| `Nebra: Open the nearest nebra.toml` | Opens the configuration of the project the active file belongs to. |
+| `Nebra: Restart the language server` | Stops the language server and starts it again. |
+
+The commands that run `nebra` do so in the terminal, in the project of the active file: the directory
+of the nearest `nebra.toml` above it. Without an active file in a project you choose one from the
+workspace.
+
+Tests written with [`nebra:test`](../toolchain/testing.md) get run buttons above the import, `test(...)`,
+`it(...)` and `describe(...)`, which run the file, the test or the suite.
+
+`nebra.toml` gets completion and hovers for its keys. With the Even Better TOML extension installed,
+that extension provides them from the same schema.
 
 Server logs appear in the **Nebra Language Server** output channel, which is the first place to look
 if something behaves oddly.
@@ -130,10 +157,48 @@ would say.
 | Signature help | Parameter hints while you type a call, including overloads |
 | Go to definition | Across files and across packages, including into `.d.neb` declarations |
 | Find references | Whole-workspace symbol usage |
-| Rename | Symbol-aware rename across the workspace |
+| Go to type definition | From a value to the class, interface or enum it has as its type |
+| Go to implementation | From an interface, class or method to what implements, extends or overrides it |
+| Rename | Symbol-aware rename across the workspace. Names from the standard library, declaration files and installed packages cannot be renamed |
 | Document symbols | Outline view and breadcrumb navigation |
+| Workspace symbols | Search for a declaration by name in the whole project |
+| Highlights | The other uses of the name under the cursor in the file |
 | Semantic tokens | Type-aware highlighting that plain regex grammars cannot do |
-| Code actions | Quick fixes, such as stubbing out unimplemented interface members |
+| Inlay hints | Inferred types of locals and parameter names of calls |
+| Code lens | Buttons that run a test, a suite or all tests of a file |
+| Call hierarchy | What calls a function and what it calls |
+| Type hierarchy | The base types and subtypes of a class or interface |
+| Folding and selection | Fold blocks, and grow the selection from an expression to the block around it |
+| Quick fixes | See [below](#quick-fixes-and-refactorings) |
+| Refactorings | See [below](#quick-fixes-and-refactorings) |
+
+### Quick fixes and refactorings
+
+A quick fix is offered on the error it solves:
+
+- import a name another file or an installed package exports, or export it there
+- implement the missing members of an interface or abstract class
+- make a class `abstract` that declares an abstract method
+- add or remove `override`
+- make a local `mut`
+- change an annotation to the type the value has
+- call a method with `:` instead of `.`
+- handle a value that can be `nil` with `?.` or `!`
+
+The refactorings are offered on a selection or on the name under the cursor:
+
+| Refactoring | What it does |
+|-------------|--------------|
+| Extract to a local variable | Puts the selected expression into a local in front of the statement |
+| Extract to a local function | Moves the selected statements into a function, with the locals they need as parameters |
+| Inline | Replaces the uses of a local with its value and removes it |
+| Organize imports | Sorts the imports, merges those of one module and removes unused names |
+
+In versions after 0.5.25 they are offered only where the program does the same afterwards. A call,
+for example, cannot be inlined into a loop, and `t.n` cannot be inlined past an assignment to it. When
+an action you expect is missing, that is usually the reason. They are not offered either while the file
+does not parse. An import nothing of which is used becomes `import "module"` when loading the module
+does something, such as printing or setting a global.
 
 ## Other editors
 
