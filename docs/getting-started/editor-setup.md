@@ -149,6 +149,10 @@ The server logs are under `dev: open language server logs`.
 The server runs the same compiler pipeline the CLI does, so its answers match what `nebra build`
 would say.
 
+`nebra build` stops at syntax errors, since what the rest of the file means depends on them. While a
+line is unfinished, the editor shows its syntax error and the messages that were there before it, in the
+file itself and in the files that import it. New ones appear once the file can be read again.
+
 | Feature | Notes |
 |---------|-------|
 | Diagnostics | Errors and warnings as you type, with the same codes and help text the CLI prints |

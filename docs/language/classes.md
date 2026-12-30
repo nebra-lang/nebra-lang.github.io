@@ -50,6 +50,9 @@ Animal.create("Buddy")            -- static method (dot syntax)
 > This makes the constructor call site visually distinct from every other
 > function call and keeps the parser unambiguous.
 
+A constructor is written without `function`. `function constructor()` declares an ordinary method with that
+name, which `new` does not call, so it is a warning (`E407B`).
+
 The name of a class is a value as well: the class itself, with its static members. It can be kept in a variable, held
 in a table or passed on, but it is not one of its instances, so it does not fit where one is expected:
 

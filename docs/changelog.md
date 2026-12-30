@@ -257,6 +257,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The type of `...` counts when a method overrides or implements another: `log(...: string)` does not replace `log(...: number)`.
 - `nebra build` only removes what an earlier build of the project wrote. Files you put into the output directory yourself, other projects in it and what your scripts create stay there. Nebra keeps a record of its output in `.nebra/` in the project root for that, which git ignores by itself. What an older version of Nebra left in the output is not in the record: the first build names such files, delete them once. ([`output`](advanced/configuration.md#output-string-default-out))
 - `==` and `~=` between types that have nothing in common warn (E2030) for tables, functions and objects as well, and for two literals of different types such as `1 == "a"`. Only strings, numbers, booleans and enums were compared.
+- `function constructor()` in a class is a warning (E407B). It declares a method with that name, which `new` does not call. Write `constructor()` without `function`.
 
 ### Fixed
 
@@ -304,6 +305,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A statement starting with `(` behind an `import`, an `export { ... } from` or an automatic import is a statement of its own. It was read as a call of the imported value. The same goes for the statement a `runtime_export` template adds, and for the first statement of a file that replaces `_ENV`.
 - `local _ENV = ...` works on Lua 5.2 to 5.4 when the value needs statements, as with `match` or `??`. The same goes for assignments to `_ENV`, and for a parameter `_ENV` with a default. The value was computed with the globals already gone.
 - `local same = shapes` for a module imported as a whole keeps its enums: `same.Color.Red` was reported as a missing field.
+- With `auto_imports_emit = false`, mangling keeps the names of the modules the host loads. The generated code read names that did not exist.
+- An `import_statement` that ends in a comment, such as `require(%s) -- loaded`, is written correctly for the default methods of interfaces of other modules. The Lua was invalid.
 
 #### Expressions and statements
 
@@ -372,6 +375,12 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - E4090 also counts the object of a method call, open tables, and the second value a call takes on LuaJIT. Lua refused to load some files without a diagnostic.
 - `(string, ...number, boolean)` binds the values behind the first one to `number | boolean`, as nobody knows where the last one is.
 - Lines that end with `\r`, or with `\n\r`, are counted as Lua and editors count them. Errors and positions pointed to the first line.
+- Errors and tracebacks tell the right line for everything behind a `<close>` variable at the top of a file below Lua 5.4, and for a `match` arm, a parameter default or the value of a `guard` on a line of its own.
+- `%` of two very small constants of different sign gives what Lua 5.4 computes, as in `1e-200 % -1e-150`.
+- A mistake inside the arguments of a call is reported where it is. `if check(a b) then` said that `then` was missing, now it says `expected , or ) here` at `b`.
+- `=` where a value belongs is explained: `if x = 1 then` suggests `==`, `print(name = 1)` says that an argument has no name, and `a = b = c` that an assignment has no value.
+- Syntax errors name a `match` without a `case`, a `repeat` without its `until`, a name that begins with a digit, a module written without quotes, a missing import name, and a value given to a field of an interface.
+- An unfinished expression at the end of a function no longer makes the compiler take the `end` for a mistake and report the next function as well.
 
 #### Types
 
@@ -447,6 +456,9 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `for i in (1..3) do` runs over the range as without the parentheses. It was an error (E2031).
 - `reflect.Of(kept)` gives the entry of the enum when the variable `kept` holds an enum itself, as it does for a class. It described the table of its members.
 - `(string, number)?` as the type of what a function returns makes each result nullable, and `(Config, nil) | (nil, string)` joins the results position by position. The first value had the whole group as its type, so `local text, count = read(path)` could not be used.
+- `...number | string` in a function type and a list of results means `...(number | string)`, as it does for a parameter. The union contained the `...`, and no value fitted.
+- With reflection, functions and variables declared behind a `<close>` variable at the top of a file are recorded.
+- `<T implements T>` and other bounds with `implements` that lead back to themselves are reported (E2032). They crashed the compiler.
 
 #### Classes, interfaces and annotations
 
@@ -739,6 +751,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Quick fixes write `override`, `abstract`, `export` and `local` where they belong next to `async`, `sealed`, `static`, annotations and doc comments. "Mark the method 'override'" gave `async override function`, which does not parse.
 - The language server uses the last of several changes an editor sends at once, not the first.
 - Signature help appears for a method of a literal, such as `("x"):rep(`, also below another line and at the start of a function.
+- While a line is unfinished, the editor adds no messages that only follow from it, neither in the file itself nor in the files that import it. The messages that were there before stay. ([Editor Setup](getting-started/editor-setup.md))
 
 ## 0.5.25 (2026-12-30)
 

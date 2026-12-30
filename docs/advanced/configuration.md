@@ -376,7 +376,7 @@ auto_imports_emit = true       # default true
 - **`auto_imports_emit`** - set to `false` when the host loads those
   modules itself. The names are known to the compiler then, in the
   modules named above and those they need as well, but no import is
-  written to the Lua.
+  written to the Lua. Mangling leaves these names alone.
 
 ## `[mangle]` - symbol name mangling
 

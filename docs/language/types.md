@@ -227,7 +227,8 @@ function load(path: string): (Config, nil) | (nil, string)   -- the same as (Con
 Use `...T` to return an arbitrary number of values of type `T` - the counterpart of a variadic
 parameter. It is valid as a function return type or as the trailing element of a tuple return, and for the last parameter in
 the type of a function. In the middle of a tuple it takes the types behind it along, as nobody knows where they start:
-`(string, ...number, boolean)` is `(string, ...(number | boolean))`.
+`(string, ...number, boolean)` is `(string, ...(number | boolean))`. The `...` covers a whole union:
+`...number | string` is `...(number | string)`, as for a parameter.
 
 ```nebra
 function forward(arr: number[]): ...number
