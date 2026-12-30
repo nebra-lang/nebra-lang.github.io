@@ -79,8 +79,8 @@ local city = user?.address?.city
 Compiles to:
 
 ```lua
-local _t0 = user and user.address
-local city = _t0 and _t0.city
+local _t1 = user and user.address
+local city = _t1 and _t1.city
 ```
 
 ## Optional Call (`?()`)

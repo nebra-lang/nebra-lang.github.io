@@ -37,8 +37,8 @@ organised by feature rather than by narrative.
 
 ## The repository examples
 
-The pages here are written to be read on their own, but they are drawn from four projects that are
-also useful to browse directly:
+The pages here are written to be read on their own, but they are drawn from projects that are also
+useful to browse directly:
 
 **`examples/nebra-strings`** is a small library written entirely in Nebra. It exports string helpers
 from `init.neb` and has a sub-module in `case.neb`, so it demonstrates how a package exposes both a
@@ -52,3 +52,12 @@ files and a folder module of its own. It is the end-to-end test of the import sy
 
 **`examples/annotation-demo`** defines a `@log` annotation and applies it to three functions,
 showing the compile-time metaprogramming pipeline from definition to generated output.
+
+Three larger projects show how the parts of the language work together. Each has about 900 to 1500 lines
+in 20 to 25 modules, uses the strict preset and runs with `nebra run`:
+
+- **`examples/pebble`** is a small scripting language: a lexer, a parser and an interpreter that chooses what to do
+  with `match` on the classes of the syntax tree.
+- **`examples/dungeon`** is a turn based simulation built on entities, components and systems, with events, operators
+  on a vector class and contracts that check the levels.
+- **`examples/router`** is an HTTP-like router with middleware, a JSON library and asynchronous handlers.

@@ -111,9 +111,18 @@ A table literal also fits an [interface](./interfaces.md#tables-as-interfaces) i
 
 ### Meta Fields
 
+`meta` in front of a field says that the table has it through its metatable. A `meta __index` answers for every
+field the type does not name, with the type its function returns:
+
 ```nebra
-local mt: { meta __index: (any) -> any, value: number }
+local sizes: { meta __index: (any, string) -> number, base: number } = setmetatable(
+    { base = 1 },
+    { __index = function(_, key: string) return #key end }
+)
+print(sizes.base, sizes.width)    -- 1    5
 ```
+
+`meta` has this meaning only there and stays usable as a name everywhere else.
 
 ## Function Types
 

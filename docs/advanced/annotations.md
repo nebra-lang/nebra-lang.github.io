@@ -291,7 +291,6 @@ A small set of annotations is recognised directly by the compiler. They don't go
   Example: nanos world creates a subclass with `Prop.Inherit("Name")`. The `nanos-world-types` package writes `@overrideInherit("$base.Inherit($name)")` on `Entity`, so a plain `extends` is all it takes:
 
   ```nebra
-  -- source
   class Crate extends Prop
       constructor(location: Vector)
           super(location, new Rotator(), "nanos-world::SM_Cube")
@@ -303,8 +302,11 @@ A small set of annotations is recognised directly by the compiler. They don't go
   end
 
   local crate = new Crate(new Vector())
+  ```
 
-  -- generated Lua
+  The generated Lua:
+
+  ```lua
   Crate = Prop.Inherit("Crate")
   function Crate:Constructor(location)
       self.Super:Constructor(location, Rotator(), "nanos-world::SM_Cube")
@@ -323,6 +325,7 @@ A small set of annotations is recognised directly by the compiler. They don't go
   ```nebra
   @overrideInherit("$base.Inherit($name)", index = "index", newindex = "newindex")
   declare class Entity
+  end
   ```
 
   Reads and writes then reach them under the rules of the host, and a field the class declares is a key like any other. With `operator []=` calling `self:SetValue(key, value)` and `operator []` calling `self:GetValue(key, nil)`, a declared field lives in the entity's values. A class declaring only one of the two should keep that in mind: a field written through `operator []=` is read back through the host.
@@ -335,11 +338,12 @@ A small set of annotations is recognised directly by the compiler. They don't go
   ```nebra
   @overrideIs('(type($value) == "table" or type($value) == "userdata") and $value.IsA ~= nil and $value:IsA($class)')
   declare class Entity
+  end
   ```
 
   Without the annotation, a value is an interface when its class is compiled from Nebra and implements it, which is never the case for an object of the host. An interface describing such objects therefore needs a test of its own. It applies to that interface alone: one that extends it has its own template or the normal test, since a test for `Actor` says nothing about `Pawn extends Actor`.
 
-  ```lua
+  ```nebra
   @overrideIs('type($value) == "userdata" and $value:IsA($class)')
   declare interface Pawn
       health: number

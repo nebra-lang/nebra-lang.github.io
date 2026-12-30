@@ -153,7 +153,34 @@ print(config.nmae)          -- error E403D: no such field
 
 A field that is assigned in several places holds any value. A variable with an annotation has just the fields
 of its type.
- Separators
+
+### Classes Made of Metatables
+
+A table with an `__index` is what Lua code builds its classes from. It may stand for objects with more fields than
+it has itself, so reading a field it does not have gives `any` instead of an error, and a table that is given a
+metatable with `setmetatable` can have any field, method and operator:
+
+```nebra
+local Animal = {}
+Animal.__index = Animal
+
+function Animal.new(name: string)
+    local self = setmetatable({}, Animal)
+    self.name = name
+    return self
+end
+
+function Animal:speak(): string
+    return self.name .. " speaks"
+end
+
+local dog = Animal.new("Rex")
+print(dog:speak(), dog.age)    -- Rex speaks    nil
+```
+
+Existing code compiles this way. A [class](./classes.md) does the same and has its members checked.
+
+## Field Separators
 
 Both `,` and `;` are valid separators. Trailing separator is allowed:
 

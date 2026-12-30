@@ -38,6 +38,9 @@ end
 
 A member without a value continues from the one before it. Declaring a member twice is an error.
 
+A value is a constant: a number, a string, or an operation on constants such as `-1`, `1 << 3` or `"a" .. "b"`.
+A variable, a call or another member of the enum is an error (`E4050`).
+
 ## String Enums
 
 ```nebra

@@ -239,6 +239,18 @@ end
 local quotient, remainder = divide(10, 3)
 ```
 
+### Passing Results On
+
+`return f()` passes on every result of `f`, as in Lua, so all of them have to fit the declared return type:
+
+```nebra
+function quotient(a: number, b: number): number
+    return divide(a, b)        -- error: divide returns (number, number)
+end
+```
+
+Parentheses keep the first result only: `return (divide(a, b))`.
+
 ## Return Statement
 
 ```nebra

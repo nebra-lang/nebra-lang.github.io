@@ -44,13 +44,9 @@ only. `import`, `export` and `extend` belong at the top level of a file.
 By default, variables are mutable. With `immutable_default = true` in config, variables are immutable by default:
 
 ```nebra
--- With immutable_default = false (default)
-local x = 1            -- mutable
-local y <const> = 2    -- immutable, whatever the config says
-
--- With immutable_default = true
-local x = 1            -- immutable by default
-local mut y = 2        -- explicitly mutable with `mut`
+local width = 1             -- mutable, unless immutable_default = true
+local mut height = 2        -- always mutable
+local depth <const> = 3     -- always immutable
 ```
 
 Assigning to an immutable variable is an error, wherever it happens: `x = 2`, `x++`, `a, x = 1, 2`

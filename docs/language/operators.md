@@ -90,13 +90,22 @@ obj.count~~
 ++matrix[x][y]
 ```
 
-Compiles to runtime helper functions:
+On its own, as in `x++`, it compiles to `x = x + 1`. Where the value is used, the assignment is written in front of
+the statement, so
+
+```nebra
+local before = x++
+local after = ++x
+```
+
+becomes
 
 ```lua
--- Post-increment example
-local __old = x; x = __old + 1  -- returns __old
--- Pre-increment example
-x = x + 1                        -- returns x
+local _t1 = x
+x = _t1 + 1
+local before = _t1
+x = x + 1
+local after = x
 ```
 
 ## Nil Coalescing (`??`)
@@ -108,7 +117,8 @@ local name = user?.name ?? "Anonymous"
 local port = config.port ?? 8080
 ```
 
-Compiles to: `(function() local __v = left; if __v ~= nil then return __v end return right end)()`
+The right operand is only evaluated when it is needed. This compiles to `left or right` where `left` cannot be `false`,
+and to an `if` on a local variable otherwise.
 
 ## Non-Nil Assertion (`!`)
 
@@ -178,11 +188,13 @@ local n = value as number
 
 ## Configurable Concat Operator
 
-With `concat_operator = "+"` in config, the `+` operator can be used for string concatenation:
+`+` joins text when the type of one side is a string. `concat_operator` in the config names another symbol for this:
 
 ```nebra
 local msg = "Hello" + " " + "World"  -- compiles to .. in Lua
 ```
+
+See [String Concat Operator](./strings.md#string-concat-operator).
 
 ## Runtime Type Introspection
 

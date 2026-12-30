@@ -109,8 +109,8 @@ For a host environment that injects values into every script, declare them at th
 `.d.neb` and list the file under `globals` in `nebra.toml`:
 
 ```nebra title="engine.d.neb"
-declare _VERSION: string
-declare function print(...: any): nil
+declare ENGINE_VERSION: string
+declare function log(...: any): nil
 
 declare interface Vector
     x: number
