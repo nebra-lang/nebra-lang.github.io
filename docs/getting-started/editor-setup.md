@@ -152,9 +152,9 @@ would say.
 | Feature | Notes |
 |---------|-------|
 | Diagnostics | Errors and warnings as you type, with the same codes and help text the CLI prints |
-| Hover | Inferred type of any expression, resolved signatures, and your `---` doc comments. On a call of an [overloaded function](../language/functions.md#overloading), the overload the call picks |
+| Hover | Inferred type of any expression, resolved signatures with their type parameters, the members of a class or interface, and your `---` doc comments. On a call of an [overloaded function](../language/functions.md#overloading), the overload the call picks |
 | Completion | Scope-aware symbols, class and interface members, and primitive type names inside annotations. Names other files and installed packages export are offered as well and imported when you pick them, those of a [`declare module`](../language/declarations.md#declaring-modules) included, and paths of modules inside of `import`. Where a value of a known type is expected (an annotated local, a default, an argument, an assignment, a `return`, `==`, `??`, a `match` case, or a field or element of a table literal written for a known type), what fits comes first: the members of an expected enum, written as the [shorthand](../language/enums.md#member-shorthand), then the values and functions of that type |
-| Signature help | Parameter hints while you type a call, including overloads |
+| Signature help | Parameter hints while you type a call, including overloads and type parameters |
 | Go to definition | Across files and across packages, including into `.d.neb` declarations. A call leads to the overload it picks, the path of an import to the module |
 | Find references | Every use in the whole workspace, of variables, functions, types and members, also under the name an import gives them. The overloads of a function share one name, so their uses are listed together |
 | Go to type definition | From a value to the class, interface or enum it has as its type |
@@ -177,7 +177,7 @@ would say.
 A quick fix is offered on the error it solves:
 
 - import a name another file or an installed package exports or a `declare module` declares, or export it there
-- implement the missing members of an interface or abstract class; the values of its fields and the bodies of its methods are yours to write
+- implement the missing members of an interface or abstract class; the values of its fields and the bodies of its methods are yours to write. A default value that uses something your file cannot name is written as `nil` and is yours to fill in as well
 - make a class `abstract` that declares an abstract method
 - add or remove `override`
 - make a local `mut`
@@ -204,19 +204,29 @@ does something, such as printing or setting a global.
 
 A rename changes every place that has to change with it: the overrides of a method and the interface
 it implements, the keys of the tables written for an interface, the names in imports, every overload
-of a function, and the names in the `@param`, `@return`, `@field` and `@generic` lines of
-[doc comments](../toolchain/doc-comments.md). The program means the same afterwards. The server
+of a function, the names in the `@param`, `@return`, `@field` and `@generic` lines of
+[doc comments](../toolchain/doc-comments.md), and the ids [reflection](../advanced/reflection.md) knows
+a declaration by, such as `reflect.get("main::Weapon")`. The program means the same afterwards. The server
 compiles the renamed program before it answers, and where it cannot be sure of that it refuses and
 says why, for example:
 
 - the new name is a keyword, or it is taken where the name is used
 - the name belongs to a package, to the standard library or to a `declare`
 - the field is also read from a value of type `any`, or its name is used as a value with `keyof`
+- a table with the field goes into a value of type `any` or `table`, and somewhere such a value is taken
+  for a type that has a field of this name, or its keys are read with `pairs`. Give the value a type of
+  its own and the rename goes through
+- the name is a key of a map such as `{ [string]: number }`. The keys of a map are data: `pairs` hands them
+  out, and `scores[name]` finds them by a text the program puts together
+- the program puts the id of a declaration together for `reflect`, as in `reflect.get("main::" .. name)`,
+  or writes the name as a text that may be compared with what `typeof` or `reflect` gives, or with the
+  names in an enum or module it goes through with `pairs`
+- the program puts a table into `_G` or `package.preload`, and a `declare` has a member of the name
 - a file that mentions the name has syntax errors
 
 Two table types written out with the same fields, such as `{ x: number }` in two places, are one type,
-so their fields are renamed together. Names the program puts together at runtime, such as
-`t["na" .. "me"]`, and names in Lua files are not followed.
+so their fields are renamed together. Names the program puts together out of parts the server
+cannot see, such as an id for `reflect` read from a file, and names in Lua files are not followed.
 
 ### Compiling one file
 

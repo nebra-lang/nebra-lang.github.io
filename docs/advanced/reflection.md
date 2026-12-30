@@ -104,6 +104,9 @@ resolves a type no matter which file asked for it.
 The editor completes ids inside `reflect.get("...")`, `reflect.ref("...")` and
 `reflect.implementorsOf("...")`, and the compiler warns about an id that names nothing. Ids in
 the modules of a dependency are not checked, since its own build decides what it records.
+Renaming a declaration in the editor changes the texts that are its id as well. It refuses where the
+program puts such an id together, as in `reflect.get("main::" .. name)`. An id that comes from outside
+the program, such as one saved in a file, is yours to change.
 
 ---
 
