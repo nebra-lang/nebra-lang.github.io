@@ -210,7 +210,8 @@ a declaration by, such as `reflect.get("main::Weapon")`. The program means the s
 compiles the renamed program before it answers, and where it cannot be sure of that it refuses and
 says why, for example:
 
-- the new name is a keyword, or it is taken where the name is used
+- the new name is a keyword, or it is taken where the name is used. A global function cannot take the name
+  of another global, those of the standard library and of packages included
 - the name belongs to a package, to the standard library or to a `declare`
 - the field is also read from a value of type `any`, or its name is used as a value with `keyof`
 - a table with the field goes into a value of type `any` or `table`, and somewhere such a value is taken
