@@ -73,7 +73,9 @@ local file <close> = io.open("data.txt")
 ```
 
 `<const>` and `<close>` are the only attributes, and one `local` statement can hold one `<close>` variable. Neither
-can be assigned to again. Both work on every target: see [Lua targets](../getting-started/lua-targets.md).
+can be assigned to again, also not by a module that imports the variable: `MAX = 6` and `limits.MAX = 6` are
+errors for an `export local MAX <const> = 5`. Both work on every target: see
+[Lua targets](../getting-started/lua-targets.md).
 
 ## Deep Freeze
 
