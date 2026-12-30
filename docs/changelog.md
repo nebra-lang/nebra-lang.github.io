@@ -31,6 +31,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A default import of a declared module (`import lib from "lib"`) knows the types of the declared members, so wrong arguments and values are errors. Names the declaration lacks are still not reported.
 - `strip_unused` (on by default) really leaves out unused local functions and variables at the top level of a file. They stay when code of the project or of a package it uses as sources uses `reflect`, and when they have an annotation. Set `strip_unused = false` if a package that comes as Lua only looks them up by reflection.
 - An import with an empty path, such as `import { a } from ""`, is an error (E3001). It was accepted and loaded the `init` module of the source directory or failed at runtime. Write the name of the module, such as `"init"`.
+- An imported constant cannot be assigned: after `export local MAX <const> = 5`, both `MAX = 6` and `limits.MAX = 6` in another file are E2009, as in the module itself. This also holds for `import * as`, for names passed on with `export { ... } from` and for packages that come with a generated declaration file of this version. `<close>` variables are constants as well. The first changed only the copy of the importing file, the second the value for the whole program. Copy the value into a `local mut`, or export the variable without `<const>` when it is meant to be changed. ([Variables](language/variables.md))
+- With `immutable_default = true`, assigning to an exported variable without `mut` through its module, as in `values.plain = 2`, is E2009 as well. Declare it with `export local mut`.
 
 #### Functions and statements
 
@@ -54,6 +56,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A call whose last argument gives more values than any overload takes goes to the overload with the most parameters, which drops the fewest. It used to be the first one that fits: with `f(a: number)` and `f(a: number, b: string)`, a call giving a number, a string and a boolean now reaches the second.
 - A build with an error in the generated Lua, such as too many local variables in a function (E4059), fails and writes nothing. It printed the error, ended with success and wrote a file Lua cannot load. This holds for `build`, `run`, `test`, `watch`, `compile`, `docs`, the repl and builds of packages. Split the function, or keep the values in a table.
 - A `return` without a value, or a `guard` without `else`, in a function that has to return one is an error (`E200E`), as leaving it at its end was. With `strict_nil` this was the misleading `E2006`.
+- `x++` and `x~~` on a variable whose type does not hold every number are errors, as `x = x + 1` is: literal types such as `1 | 2`, enums and type parameters (E2001).
 
 #### Types
 
@@ -84,6 +87,10 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `value[key]` on a union of a table and a class with an `operator []` is E2002 when `index_base` is 0, as the key means different places for the two. Find out the type first, with `is`.
 - `+` no longer joins text when a side may be a number as well as a string, such as `number | string`, and no string is beside it. `value + 1` gave `"51"` for the number 5; it adds now, as Lua does, and the warning `W2051` marks each such place. To join text, write `value .. 1` or `tostring(value) + 1`.
 - With `immutable_default` and `deep_freeze`, assigning to a field of an object through the variable of a `for` loop is an error, as through any other immutable variable. Write `local mut target = player` in the loop and use `target`.
+- With `strict_nil`, a function without a declared return type whose body may end without a `return`, or has one without a value, returns a type with `nil`. `local at: number = find(...)` compiled and got `nil`. Handle the missing value, or return one on every way.
+- With `strict_nil`, a `match` expression whose arms do not cover every value has `nil` in its type. Its result fitted a type without `nil` before. Add an arm for the rest, or a wildcard.
+- A call that chooses its overload at runtime, because an argument is `any`, has the type that covers the results of all overloads that may run, or `any` without one. It had the type of the first overload, also where another one ran. Name the type with `as`, or pass a value with a type.
+- A tuple or `...T` as the type of a variable, a parameter, a field, an element or a getter is an error (E2052). It was accepted, although such a value never exists. Name the type of the one value, or use a table.
 
 #### Classes, interfaces and annotations
 
@@ -112,6 +119,12 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Elements of a type whose extension has an `operator []` but no `operator []=` cannot be assigned or stepped (E2024). Add an `operator []=`.
 - An entry the `annotation` table of an annotation file does not have, such as `tragets`, one without a name and one given twice are errors, in the table and in the declaration of a parameter. They had no effect. Correct the name or remove the entry. ([Annotations](advanced/annotations.md#writing-an-annotation))
 - An argument given twice in a rule of a contract, as in `@range(5, min = 2)`, is an error, and so is an unknown name in `@pattern`. Only one of the two counted. A second `@overrideCtor`, `@overrideInherit` or `@overrideIs` on one declaration is one as well. Keep the one you mean. ([Contracts](language/contracts.md#rules))
+- Getters, extension members and default methods without a declared type have the type of what their body returns. Getters were typed `nil` and the others `any`, so wrong uses went unnoticed. A wrong use is an error now, and with `allow_any = false` so is a body whose type is not known (E2015).
+- Calling a method of the instances on the class with a colon, as in `Animal:speak()`, is an error (E2033), as `Animal.speak()` is. It ran with the class as `self`. Call it on an object, or declare it `static`.
+- A class kept in a variable, a table, a field or a function result without a declared type is the class there too, not an instance: after `local Kind = Animal`, `rename(Kind)` is E2001 and `Kind.name` E4063, as with the name of the class. Both compiled and gave `nil`. Write `new Kind(...)` for an instance, or declare the member `static`. ([Classes](language/classes.md#instantiation))
+- Methods and getters of an `extend` block belong to the instances: using one on the class itself, as in `Animal:jump()`, is E4063. It ran with the class as `self`. Use it on an instance.
+- A type parameter with a class as its bound, such as `<T extends Animal>`, does not take the class itself (E4022), whose instance members are `nil`. Pass an instance, or use a parameter without a bound or with an interface the class implements.
+- Looping over a class itself that has an `operator ()` is E2031. It failed at runtime, as only instances can be called.
 
 #### Declaration files and the standard library
 
@@ -134,6 +147,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `fs.copy` and `fs.move` of a directory into itself are errors before anything is written, also when a link or a path such as `a/../a` leads there.
 - `http` no longer keeps cookies between requests. A program that relied on it passes the header `Cookie` itself.
 - `http` raises an error for a table or function in `headers`, `body` and, apart from lists, `query`, instead of sending the name of a .NET type or nothing.
+- Generated declaration files write `table` for an exported value that holds a class, such as `export local kinds = { player = Player }`. They described an instance. Projects using the package read static members through it as before, but create instances with the exported class itself: `new Player()`. ([Declaration files](language/declarations.md#auto-generation))
+- `fs.dirname` ignores slashes at the end of a path, as `fs.basename` and `fs.extname` do now: `fs.dirname("a/b/")` is `"a"`, before `"a/b"`. Code that used it to remove such a slash can use `fs.join(fs.dirname(path), fs.basename(path))`.
 
 #### Configuration, commands and packages
 
@@ -190,6 +205,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `+` with a string on one side joins a value of any type to it, as documented: `"done: " + true`, `"list " + items`. A class with an `operator +` of its own on the left still decides itself. ([Concat operator](language/strings.md#string-concat-operator))
 - The operators of a class work on a `Vector?` and on unions of classes: `position * 2` compiles for a `position: Vector?`, as other uses of it do. With `strict_nil` it has to be checked for `nil` first.
 - A call that needs more values at once than a function of Lua can hold is reported (E4090). Lua refused to load the file.
+- Code with more than about 200 blocks, brackets and operators inside of each other is reported (E40B0), such as 50 nested `try` blocks that return a value, or 200 operands of `..`. Lua refused to load the file.
+- `reflect` knows classes, interfaces and enums that are declared in a function or another block. `reflect.Of(Weapon)` and `reflect.typeOf(weapon)` gave `nil` or a plain table for them. Their ids end with their place, as in `main::Weapon@12:11`. In mode `all` they are recorded only when the program uses `reflect`, in every mode but `none` when they are marked with `@reflectable`. ([Reflection](advanced/reflection.md#types-in-blocks-and-functions))
 
 #### Modules and declaration files
 
@@ -222,6 +239,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The call hierarchy knows constructors, `super(...)`, getters, setters and the methods of interfaces. It has one entry for each overload, and calls through an interface or a base class count for the methods that implement or override it.
 - Renaming a parameter, a type parameter, a field or a type changes its name in the `@param`, `@return`, `@field` and `@generic` lines of doc comments.
 - `io.popen` works in `nebra run`, `nebra test`, `nebra repl` and compiled programs on Linux and macOS.
+- `nebra run`, `nebra test` and binaries of `nebra compile` give a program for an older target the globals of that version, such as `unpack`, `loadstring`, `table.getn` and `math.pow` for `5.1`, `bit32` for `5.2` and `bit` for `jit`. They were `nil`, as the built-in Lua is 5.4. `setfenv`, `getfenv`, `module`, `newproxy`, `jit` and `ffi` are still missing. ([Lua targets](getting-started/lua-targets.md))
+- Hover, completion, go to definition, references, rename and signature help work on the static members behind a variable, a field or a call that holds a class, and hover tells `class Animal` from `Animal`.
 
 ### Changed
 
@@ -237,6 +256,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `keyof`, `Partial`, `Required`, `Pick` and `Omit` leave out the `local` and `protected` fields of a class. An object of the class did not fit such a type, and the fields could be read through it.
 - The type of `...` counts when a method overrides or implements another: `log(...: string)` does not replace `log(...: number)`.
 - `nebra build` only removes what an earlier build of the project wrote. Files you put into the output directory yourself, other projects in it and what your scripts create stay there. Nebra keeps a record of its output in `.nebra/` in the project root for that, which git ignores by itself. What an older version of Nebra left in the output is not in the record: the first build names such files, delete them once. ([`output`](advanced/configuration.md#output-string-default-out))
+- `==` and `~=` between types that have nothing in common warn (E2030) for tables, functions and objects as well, and for two literals of different types such as `1 == "a"`. Only strings, numbers, booleans and enums were compared.
 
 ### Fixed
 
@@ -275,6 +295,15 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - An import in a file that declares a function `require` of its own loads the module instead of calling that function.
 - `x++` and `++x` give the right value for a variable that has another name in the generated Lua.
 - A class implementing an interface of a package with a `runtime_global` takes its default methods from the global, also for interfaces of other modules than the root module. Before, the first call tried to load a file of the package and failed. Build the package again for this. ([Packages loaded through a global](language/modules.md#packages-loaded-through-a-global))
+- `import` in a function or class with an annotation is found. The module was not loaded and its names were unknown.
+- The names of an import that cannot be resolved cause no further errors, and neither do the members of a class with an unknown parent.
+- A name of the file that equals the `runtime_global` of a package, such as the class `Orm` imported from a package with the global `Orm`, no longer hides that global from later imports, which gave `nil`. The same goes for the globals an `import_statement` of its own uses.
+- Every overload of a function that is the `return` of a module can be called after a default import. Only the first one was known when the package came with a declaration file.
+- A module that is listed twice in `auto_imports` counts once. Every file was reported to declare its names twice (E1001).
+- E2020 names the module of a missing extension by the path to import it by, also when a package comes with its sources.
+- A statement starting with `(` behind an `import`, an `export { ... } from` or an automatic import is a statement of its own. It was read as a call of the imported value. The same goes for the statement a `runtime_export` template adds, and for the first statement of a file that replaces `_ENV`.
+- `local _ENV = ...` works on Lua 5.2 to 5.4 when the value needs statements, as with `match` or `??`. The same goes for assignments to `_ENV`, and for a parameter `_ENV` with a default. The value was computed with the globals already gone.
+- `local same = shapes` for a module imported as a whole keeps its enums: `same.Color.Red` was reported as a missing field.
 
 #### Expressions and statements
 
@@ -334,6 +363,15 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Hexadecimal numbers can stand in front of a range and a member, as in `0x1..0x3` and `0x2.hour`.
 - `1.5.2` and `127.0.0.1` are reported as one malformed number, and a value that is no statement, such as a lone `5`, where it is written instead of at the next line.
 - Messages do not mention names and values the compiler made up for missing ones, and errors that only follow from a syntax error are left out. While a line is being typed, the editor shows the syntax error of the line alone.
+- Syntax errors name what is missing for a method written without parentheses (`user:name`), `defer print` and a `catch` with a type, with several names or without parentheses.
+- After an endless loop, the code knows what its `break` statements tell. `while true do if a then break end a = next() end` gave a false E2006 for `a` behind the loop.
+- An arm of a `match` may bind a name equal to the variable the result is stored in. `index = match 5 case index: number then index + 1 end` changed the name of the arm, and the variable kept its old value. The same goes for fields and elements, as in `t.x = match ... case t`, for defaults of parameters, and for a `match` in a guard.
+- `f()!` and `f() as T` in an arm of a returned `match` give one value, also when `f` returns several.
+- `i, v[i] = 5, 7` with an `operator []=` of an extension evaluates the object and the key of every target before any value is stored, and before the values on the right are evaluated.
+- Long chains of extension calls, of operators of an extension, and of `//` or bitwise operators on targets without them, may have any length. From about 200 on, Lua could not load the file, or E4090 was reported.
+- E4090 also counts the object of a method call, open tables, and the second value a call takes on LuaJIT. Lua refused to load some files without a diagnostic.
+- `(string, ...number, boolean)` binds the values behind the first one to `number | boolean`, as nobody knows where the last one is.
+- Lines that end with `\r`, or with `\n\r`, are counted as Lua and editors count them. Errors and positions pointed to the first line.
 
 #### Types
 
@@ -396,6 +434,14 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `deep_freeze` reports assignments through imported names (`settings.width = 1`, `lib.settings.width = 1`) and, with `immutable_default`, through the variables of `for` loops. What a module exports as `local mut` may still be changed.
 - A type parameter named `self` is reported with its place.
 - The help for a key of a table without fields says how to give the table a type.
+- Two `declare interface` blocks for one generic interface may name its type parameters differently, and a generic type declared twice keeps those of the first declaration.
+- With `allow_any = false`, the type `table` is allowed again.
+- A value of the type `keyof T`, with `T` a type parameter, can be used like text: as a `string`, a key, with `#`, `..` and the string methods.
+- A call after a check may change the checked variable or field. The generated code relied on the check, so `typeof`, `is` and overloads could go by a type the value no longer had. It looks at the value again now.
+- A test of a variable that was tested before gives the part of its declared type that fits. After `if mode == nil then load() ...`, `mode is string` made `mode` a plain `string`, which did not fit its own type `"on" | "off" | nil`.
+- `typeof` tells `"nil"` for a missing entry held in a variable under `strict_nil`. It gave the declared type.
+- With `declare string: any`, `self` in methods of other untyped tables is no longer a `string`, and methods of strings are not unknown.
+- A member of a `declare enum` without values is found when a local variable has the name of the enum, and when the enum is imported under another name.
 
 #### Classes, interfaces and annotations
 
@@ -456,6 +502,11 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Calls with varargs that are resolved at runtime reach the same overload as those resolved by the compiler. The types of the varargs are tested where they decide.
 - `@overrideInherit` takes its arguments in any order, by place or by name. With a named one in front, that one was used as the template.
 - The message for too many arguments of an annotation tells how many it takes.
+- An overriding method without a return type takes the one found for the method it overrides. With `allow_any = false` this was a false E2015.
+- The message for `instanceof` with something that is no class shows the type with its spaces.
+- A getter or an operator of an `extend` block is always one value. When its body returned several, all of them reached the arguments of a call and the entries of a table, and when it ended without one, `tostring(text.missing)` failed with `value expected`.
+- A variable without a type that starts with a class can be assigned a subclass of it: `local kind = Animal` and then `kind = Dog`. This was E2001.
+- Assigning a static field through a variable that holds the class, as in `Kind.count++`, no longer warns that it gives one object a field of its own (W407A).
 
 #### Declaration files and the standard library
 
@@ -500,6 +551,14 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A list in the `query` of an `http` request repeats the parameter: `{ tag = { "a", "b" } }` is sent as `tag=a&tag=b`.
 - `json.encode` and every other function that takes a table raise an error for a key that is not valid UTF-8, and for a table with both `1` and `"1"` as a key, instead of losing an entry.
 - `http.download` leaves no temporary file behind when the program is interrupted.
+- `? super X` is kept in generated declaration files. It was written as `any`, so wrong arguments were accepted.
+- Markers that an annotation leaves on a declaration with `ir.annotation` are not written to generated declaration files. A project that loads such a file through `globals` failed with E5006 or E5007. Build the library again to get a file without them.
+- `reflect.get("model/player::Player")` no longer warns about an unknown id (E7002) when the declaration file of the library is loaded through `globals`.
+- The documentation says which functions Lua written by hand has to export for an `extend` in a `declare module`, how to declare methods it adds to `string`, and that a Lua file beside its declaration file needs an entry in `[assets]`. ([Declaration files](language/declarations.md))
+- A package that exports a value holding a generic class, such as `{ pool = Pool }` for a `class Pool<T>`, can be used by other projects. Its declaration file named a `T` that does not exist.
+- `reflect.create`, `invoke`, `annotationsOf`, `annotation` and `hasAnnotation` take the `nil` of a query that found nothing, as with `mode = "none"` or without `@reflect` in mode `annotated`, and give an empty result. They failed.
+- Errors of `fs`, and of `http` and `project` when they write files, name the path that is wrong. `fs.move` into a missing directory named the source. `fs.copy` of a missing file no longer creates the directory of the destination, and `fs.remove` deletes a link to nothing.
+- `fs.basename("a/b/")` is `"b"`. It was empty.
 
 #### Building, running and testing
 
@@ -542,6 +601,10 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A value of the wrong type in `nebra.toml` is reported with the name of its setting: `'name' has to be a string, but it is a list`.
 - `nebra compile` and `nebra upgrade` remove their temporary directory when they are interrupted, and `nebra compile` ends the `dotnet publish` it started.
 - `nebra compile` prints no NuGet warnings about its launcher project when there is no network.
+- Lua built for `5.1` and `jit` that uses `try`, `defer`, `await` or `<close>` also runs on Lua 5.3 and 5.4, as in `nebra run`, `nebra test` and `nebra compile`. It failed with `attempt to call a nil value (global 'unpack')`.
+- A setting of `nebra.toml` written as a section, such as `[target]`, is reported at its own line with what it has to be.
+- `console.input`, `io.read`, `io.lines` and `io.stdin` share a piped input, in `nebra run`, `nebra test`, the REPL and compiled programs. Lines were lost when a program used more than one of them.
+- `nebra test` says when the `source` directory does not exist.
 
 #### Packages
 
@@ -566,6 +629,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - With `linker = "copy"` a package keeps every directory when some of them are links to others.
 - `nebra publish` and `nebra unpublish` without a login start it when the name has no scope and `--scope` is missing, instead of ending with an error.
 - The warning about an outdated registry index is printed once per command.
+- `nebra add`, `install` and `remove` recognize a repository however its address is written: `github:own/lib`, `https://github.com/own/lib.git`, `git@github.com:own/lib.git` and the name in the registry are one package and no longer a conflict.
 
 #### REPL, documentation and other commands
 
@@ -603,6 +667,9 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `nebra init` works in a directory whose name holds a line break or another control character.
 - `nebra create` says that the project was created for templates without a setup script too.
 - The installer for Windows keeps variables such as `%USERPROFILE%` in the `PATH` of the user.
+- An `extend` member declared again in the REPL replaces the earlier one. Using it was ambiguous (E4065). `:load` reads a changed file again when a class or an extension already uses it.
+- A failed `nebra init` leaves no files behind, a failed `nebra create` no directories above the new one, and a failed `nebra migrate` puts the project back as it was.
+- `nebra migrate` stops with exit code 1 when `lux.toml` cannot be read. It ignored the file and could change the output directory.
 
 #### Editor
 
@@ -662,6 +729,11 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Hover and signature help show type parameters with their bounds, such as `swap<T, U extends Named>(first: T, second: U)`, for functions, methods, constructors, extensions, classes and interfaces. The hover of a class lists its setters, and a function that returns `value is string` is shown with it.
 - Rename refuses an enum member or an export the program compares as text with the names `pairs` gives, and the key of a table the program puts into `_G` or `package.preload` for a `declare` with a member of the name.
 - Signature help shows the class that is created as the result of an inherited constructor, not the one that declares it.
+- The language server offers "Extract" and "Inline" in projects with several files. They disappeared as soon as another file declared a type.
+- Rename accepts a new name for a global function that only a parameter in the declarations of a library has, such as `value`. It refuses the name of a `declare class` or `declare enum` of the host, which it took before.
+- Quick fixes write `override`, `abstract`, `export` and `local` where they belong next to `async`, `sealed`, `static`, annotations and doc comments. "Mark the method 'override'" gave `async override function`, which does not parse.
+- The language server uses the last of several changes an editor sends at once, not the first.
+- Signature help appears for a method of a literal, such as `("x"):rep(`, also below another line and at the start of a function.
 
 ## 0.5.25 (2026-12-30)
 
