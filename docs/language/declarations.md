@@ -197,6 +197,9 @@ Interfaces written in source code are declared once; a second one of the same na
 A variable of the standard library can be replaced: `declare utf8: PlatformText` in a declaration
 file of the project or of a package takes the place of the built-in `utf8`.
 
+Only declarations for every file are merged this way. A file that imports a type of the same name from a module or package gets
+that type instead, and the other files keep the global one.
+
 ## Declaring Built-in Types
 
 `declare type` declares a type the compiler builds itself. It gives the type a place to be found, completed, hovered and documented, while what it stands for is worked out by the compiler. The standard library declares the [utility types](types.md#utility-types) this way:

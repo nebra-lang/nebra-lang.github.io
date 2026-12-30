@@ -312,6 +312,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `local same = shapes` for a module imported as a whole keeps its enums: `same.Color.Red` was reported as a missing field.
 - With `auto_imports_emit = false`, mangling keeps the names of the modules the host loads. The generated code read names that did not exist.
 - An `import_statement` that ends in a comment, such as `require(%s) -- loaded`, is written correctly for the default methods of interfaces of other modules. The Lua was invalid.
+- An interface imported from a module or package is no longer merged with a global interface of the same name. The import hides the global one in its own file, and other files keep the global one.
 
 #### Expressions and statements
 
@@ -675,6 +676,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The warning about an outdated registry index is printed once per command.
 - `nebra add`, `install` and `remove` recognize a repository however its address is written: `github:own/lib`, `https://github.com/own/lib.git`, `git@github.com:own/lib.git` and the name in the registry are one package and no longer a conflict.
 - `http.download` and `nebra upgrade` give up when the server sends nothing for 60 seconds. They waited forever. A slow download that keeps sending may take as long as it needs.
+- With `source = "."`, `is` and `match` with an interface and `reflect.Of` know the types of installed packages, which they missed without a message. A library built with `source = "."` and packages of its own has to be built again.
 
 #### REPL, documentation and other commands
 
