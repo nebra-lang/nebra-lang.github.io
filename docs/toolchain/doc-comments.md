@@ -60,7 +60,7 @@ function attachedAgain() end
 | `@throws <description>`              | Document an error condition                                   |
 | `@see <ref>`                          | Cross-reference: another function, class, or URL              |
 | `@since <version>`                    | When this symbol was introduced                              |
-| `@deprecated [reason]`                | Mark as deprecated (also emits a warning at call sites)      |
+| `@deprecated [reason]`                | Mark as deprecated (struck through in completion)            |
 | `@example`                            | Followed by lines of example code (until next tag or end)    |
 | `@field <name> <type> <description>`  | Document a class / interface / struct field                 |
 | `@generic <T> <description>`          | Document a type parameter                                    |
@@ -158,15 +158,14 @@ The generated site is a static directory you can drop into GitHub Pages, Netlify
 
 ## Doc comments survive into `.d.neb`
 
-When `generate_declarations = true` (the default), the compiler emits a `<name>.d.neb` next to your output that other Nebra projects can `import` from. **Doc comments are preserved** on every declaration in the emitted file:
+When `generate_declarations = true` (the default), the compiler writes a `<name>.d.neb` into the output directory that other Nebra projects read when they `import` from the package. **Doc comments are preserved** on every declaration in the emitted file:
 
 ```lua
--- generated: my-lib/index.d.neb
+-- generated: out/my-lib.d.neb
 declare module "my-lib"
     --- Returns the absolute value.
-    ---
-    --- @param x The input
-    --- @return |x|
+    ---@param x - The input
+    ---@return #|x|
     function abs(x: number): number
 end
 ```

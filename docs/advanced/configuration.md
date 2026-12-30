@@ -110,9 +110,11 @@ producing a doc site next to the generated Lua. See
 
 ### `generate_declarations` (bool, default `true`)
 
-When `true`, `nebra build` also emits `.d.neb` declaration files alongside
-each compiled module so downstream consumers can type-check against this
-project without re-reading the source.
+When `true`, `nebra build` also writes one `.d.neb` declaration file into the
+output directory. It describes everything the project exports, so projects that
+use it can be type-checked without its sources. See
+[declaration files](../language/declarations.md#auto-generation) for its name and
+content.
 
 ### `source_maps` (bool, default `false`)
 

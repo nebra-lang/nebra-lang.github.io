@@ -51,9 +51,10 @@ Libraries usually have no `entry` at all, because they are imported rather than 
 
 ### generate_declarations
 
-When true, the compiler writes a `.d.neb` file alongside the compiled Lua describing the public
-types of the project. Other Nebra projects that depend on this one read that file to type-check calls
-into it. Turn it on for libraries, and leave it off for applications that nobody imports.
+When true, which is the default, the compiler writes a `.d.neb` file next to the compiled Lua
+describing everything the project exports. Other Nebra projects that depend on this one read that file
+to type-check calls into it when the package comes without its sources. Turn it off for applications
+that nobody imports.
 
 See [declaration files](../language/declarations.md) for the format.
 

@@ -8,6 +8,8 @@ description: "Writing .d.neb files to type existing Lua code and third-party lib
 
 Declaration files provide type information for existing Lua code without any runtime output. They use the `.d.neb` extension.
 
+A declaration file holds declarations only. Statements, function bodies and values that would have to run are errors there, and so is a syntax error, also in the declaration files of installed packages.
+
 ## Declaring Functions
 
 ```nebra
@@ -15,6 +17,13 @@ declare function print(msg: string): void
 declare function type(v: any): string
 declare function tostring(v: any): string
 declare function tonumber(s: string): number?
+```
+
+Several declarations of one name are the [overloads](functions.md#overloading) of the function:
+
+```nebra
+declare function toText(value: number): string
+declare function toText(value: boolean, yes: string, no: string): string
 ```
 
 ## Declaring Variables
@@ -43,7 +52,72 @@ declare module "math"
 end
 ```
 
+The name in quotes is the one `import` uses. It is not a variable: `import { sqrt } from "math"` gives access to the members, and a name the module does not declare is an error to import. Several blocks with the same name, also in different files, make up one module.
+
+A module has a scope of its own. Its members see each other, and types of the same name in two modules are different types. Types of another module are imported inside the block, and `export { ... } from` passes them on:
+
+```nebra
+declare module "game/types"
+    class Item
+        name: string
+    end
+end
+
+declare module "game/entities"
+    import type { Item } from "game/types"
+
+    class Entity
+        id: number
+        item: Item?
+        state: State
+    end
+
+    local class State
+        since: number
+    end
+end
+
+declare module "game"
+    export { Entity } from "game/entities"
+    version: string
+end
+```
+
+A `class`, `interface` or `enum` marked `local`, such as `State` above, belongs to the module alone. Other declarations of the module may use it, and values have its fields, but it cannot be imported.
+
+A member may have the name of a keyword, as in `match: (text: string) -> boolean`.
+
+## Declaring a File Next to Its Lua
+
+A declaration file describes the Lua file of the same name beside it: `connection.d.neb` belongs to `connection.lua`. What can be imported from it is marked with `export declare`; everything else is only visible inside the file:
+
+```nebra title="src/connection.d.neb"
+export declare class Connection
+    host: string
+    function close(): nil
+end
+
+export declare function connect(host: string): Connection
+export declare timeout: number
+```
+
+```nebra title="src/main.neb"
+import { connect, timeout } from "connection"
+
+connect("localhost"):close()
+```
+
 ## Declaring Enums
+
+```nebra
+declare enum Weekday
+    Monday = 1
+    Tuesday
+    Unknown = "unknown"
+end
+```
+
+The values are written as in any other [enum](enums.md). When they are not known, or the host decides them, declare only the types of the members:
 
 ```nebra
 declare enum ErrorCode
@@ -52,8 +126,6 @@ declare enum ErrorCode
     Timeout: number
 end
 ```
-
-Declared enums have typed members but no values (type-only).
 
 ## Declaring Classes
 
@@ -123,32 +195,55 @@ declare module "game/entities"
     end
 
     interface Renderable
-        function render(): void
+        method render(): void
     end
 
     enum EntityType
-        Player: number
-        Enemy: number
-        NPC: number
+        Player = 1
+        Enemy
+        NPC
+    end
+end
+```
+
+Methods a module adds to other types are declared with `extend`. They are available once the module is imported:
+
+```nebra
+declare module "game/text"
+    extend string
+        function shout(times: number = 1): string
     end
 end
 ```
 
 ## Auto-Generation
 
-When `generate_declarations = true` in config, Nebra automatically generates `.d.neb` files from exported symbols:
+With `generate_declarations`, which is on by default, `nebra build` describes everything the project exports in one declaration file in the output directory. It is named after the project: `out/shop.d.neb` for `name = "shop"`, `out/tools.d.neb` for `@org/tools` and `out/index.d.neb` without a name.
 
 ```toml
+name = "shop"
 generate_declarations = true
 ```
 
-For a file with:
+Every source file becomes a module, under the name other projects import it by once the package is installed: `src/init.neb` is `shop`, `src/model/player.neb` is `shop/model/player` and `src/model/init.neb` is `shop/model`. For `src/model/player.neb` with
 
 ```nebra
+class Stats
+    level: number = 1
+end
+
 export class Player
     name: string
+    stats: Stats = new Stats()
+
     constructor(name: string)
-    function attack(): void
+        self.name = name
+    end
+
+    function levelUp(by: number = 1)
+        self.stats.level = self.stats.level + by
+        return self.stats.level
+    end
 end
 
 export function createPlayer(name: string): Player
@@ -156,18 +251,38 @@ export function createPlayer(name: string): Player
 end
 ```
 
-Nebra generates:
+and `src/init.neb` with `export { Player } from "model/player"`, Nebra generates:
 
-```nebra
-declare module "path/to/file"
+```nebra title="out/shop.d.neb"
+declare module "shop"
+    export { Player } from "shop/model/player"
+end
+
+declare module "shop/model/player"
+    @compiled("model/player")
     class Player
         name: string
+        stats: Stats
         constructor(name: string)
-        function attack(): void
+        function levelUp(by: number = 1): number
     end
-    declare function createPlayer(name: string): Player
+    function createPlayer(name: string): Player
+    @compiled("model/player")
+    local class Stats
+        level: number
+    end
 end
 ```
+
+- Types that are not written in the source, such as the result of `levelUp`, are filled in with what the compiler inferred.
+- Types an export uses without exporting them are written along as `local`.
+- What an export needs from the declaration files of the project, such as the type of a host object, is written along too.
+- Private members of a class are listed by name only, so a subclass elsewhere cannot use their names by accident.
+- Documentation comments, annotations such as `@side`, enum values, default parameters and default methods are kept.
+
+A project that installs the package gets the same types and the same errors from this file as from the sources. When a package ships both, its sources are used.
+
+`@compiled` is written by the generator only. It marks a type whose Lua code Nebra compiled, and names the module it is [reflected](../advanced/reflection.md) under or the export that holds a default method. Leave it out of declarations written by hand.
 
 ## Loading Global Declarations
 

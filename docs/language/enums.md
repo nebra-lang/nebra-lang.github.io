@@ -103,8 +103,8 @@ end
 
 The same goes for a `return` from a function returning the enum and a field of a table written for
 a struct, class or interface type. The shorthand compiles to the member's value, so the enum does
-not need to be imported where it is used; a member of an enum from a declaration file is read from
-its table instead. A name that is declared in scope always means that declaration, and a name used
+not need to be imported where it is used; a member of a declared enum whose values are not all known
+is read from its table instead. A name that is declared in scope always means that declaration, and a name used
 where no enum is expected, such as `local color = Green`, is reported as undeclared.
 
 Completion offers the members first wherever such an enum is expected.
