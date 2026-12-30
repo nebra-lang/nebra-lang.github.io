@@ -50,7 +50,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Comparing a number with a string by `<`, `>`, `<=` or `>=` is a type error. It failed at runtime.
 - A required parameter after one with a default value has to be given. It arrived as `nil` before.
 - A member that is declared twice in an interface or struct type is E4052. One of them was ignored.
-- `private name: string`, `public`, `readonly` and similar words in front of a class member are errors with the Nebra way to write it. They declared a field called `private`.
+- `private name: string`, `public`, `readonly` and similar words in front of a member of a class, a declared class or an interface are errors with the Nebra way to write it. They declared a field called `private`.
 - `Player.heal()` for a method of an instance is E2033. Create an object first, or pass one: `Player.heal(player)`.
 - The value of an enum member has to be a constant: a number, a string, or an operation on them such as `1 << 3`. Anything else was counted as if the member had no value. ([Explicit values](language/enums.md#explicit-values))
 
