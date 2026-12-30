@@ -280,7 +280,8 @@ arguments typed `any`, functions passed around as values, and calls from other m
 - Interfaces are recognised by the interfaces a class implements.
 - Lists, maps and struct types are plain tables. They are told from objects of a class, but not by
   what they contain: with an overload for `number[]` and one for `string[]`, a list typed `any` goes
-  to the first of them.
+  to the first of them. An overload for `table` is tried after those, and it is the one for a value typed `table` and
+  for objects of a class.
 - An overload with a parameter for every argument is tried before one that would drop some.
 - A varargs overload is tried last and catches whatever the others do not, as far as the type of its `...` allows. Of several, one with more
   parameters in front is tried first: `(level: number, text: string, ...: any)` comes before

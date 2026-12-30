@@ -345,7 +345,7 @@ An override has to fit the method it replaces, so code holding the base class ca
 - Its `...`, if both have one, takes what the one of the base class takes.
 - Both are `async`, or neither is. An `async` method cannot add parameters, except with `...`, as the callback for its result comes behind them.
 
-The same holds for the type of an overridden getter or setter.
+The same holds for the type of an overridden getter or setter, whether or not it is marked `override`.
 
 An override reaches the method it overrides with `super:method(args)`, which calls the base class's version on the same instance:
 
@@ -842,7 +842,7 @@ print(greet("bob"))      -- calls operator (), "hi bob"
 
 Operator overloads are inherited: a subclass automatically picks up its base
 class's operators. Declaring an operator for the same operand type in a
-subclass overrides the inherited one, without the word `override`. For another operand type it adds an
+subclass overrides the inherited one, without the word `override`, and its result has to fit that of the base class. For another operand type it adds an
 overload, like a [method](#overloads-of-inherited-methods). Where Lua would run another overload than the one the types
 pick, the compiler calls that one by its name, as in `money:__add__number(amount)` for `money + amount`.
 
@@ -961,7 +961,8 @@ print(#name:orEmpty())      -- 0
 ```
 
 Several extensions of one name are told apart by the type they name. The most specific one is used: that of the class
-before that of its base class, that of `"left" | "right"` before that of `string`, and that of `any` last. The order
+before that of its base class, that of `"left" | "right"` before that of `string`, that of `Dog | Cat` before that of
+the `Animal` both extend, and that of `any` last. The order
 of the files and imports does not matter:
 
 ```nebra

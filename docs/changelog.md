@@ -128,6 +128,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Looping over a class itself that has an `operator ()` is E2031. It failed at runtime, as only instances can be called.
 - A class is an error (E4015) when an overload that others know it by takes some of the calls an interface promises and returns another type than the interface. Such calls gave a value of the wrong type. It concerns a class whose base class has one method of that name, and a class whose interfaces ask for overlapping overloads with different results. Give one of the methods another name, or let both return a type that fits.
 - Calls on a value typed `any`, calls from Lua code and calls on a union of classes try the overloads of a method in the order in which they became known: the only method of the base class first, then those the interfaces of the class ask for, then the others, a base class before its subclasses. Up to now the best fit among all overloads ran. Hold the object in a variable typed as its class to pick the overload by the argument types.
+- A getter, setter or operator that replaces an inherited one has to fit its type also without the word `override` (E404E). Code holding the base class got a value of another type. Let it return the type of the base class or a narrower one, or give it another name.
 
 #### Declaration files and the standard library
 
@@ -395,6 +396,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A call with arguments typed `any` picks the overload at runtime also when the types leave a single one that the values may not fit.
 - Functions, methods and constructors may differ only in the type of their varargs: `(...: number)` and `(...: string)`.
 - A member of an enum can be written without the enum as an argument of an overloaded function, method or constructor, as in `show(High)`.
+- With an overload for `table` beside one for a list or a struct type, the order in which they are written no longer decides. A list goes to its own overload, a value typed `table` and an object of a class to that for `table`.
 
 #### Types
 
@@ -549,6 +551,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - On a value typed as the subclass the inherited overload is found by the types of the arguments, also with a missing value under a type without `nil`, which raised an error.
 - Inside a class, `read(value)` for an overloaded static function picks the overload by the types of its arguments, as `Reader.read(value)` does.
 - An interface method with a parameter typed `any` or one that may be `nil` is implemented by the overload that takes these values, if there is one, not by one for a narrower type.
+- An extension of a union or of a class with other type arguments, such as `extend Dog | Cat` or `extend Bag<any>`, comes before one of the base class or an interface, as documented. The more general one was used.
 
 #### Declaration files and the standard library
 
