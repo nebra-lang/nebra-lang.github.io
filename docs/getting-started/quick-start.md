@@ -17,11 +17,11 @@ mkdir hello-nebra && cd hello-nebra
 nebra init
 ```
 
-`nebra init` writes three things and refuses to clobber an existing `nebra.toml`:
+`nebra init` creates these four and refuses to clobber an existing `nebra.toml`:
 
 ```
 hello-nebra/
-├── nebra.toml       # project config
+├── nebra.toml     # project config
 ├── src/           # your .neb sources
 ├── out/           # generated .lua (gitignored)
 └── .gitignore     # pre-populated with out/ and nebra_modules/
@@ -71,7 +71,8 @@ Hello, world!
 Nothing needs to be installed on the machine for this to work.
 
 If you only want the compiled output, use `nebra build` instead. Either way, `out/main.lua` now
-contains:
+contains this, next to a few lines of [reflection metadata](#reflection-metadata-is-emitted-by-default)
+that are left out here:
 
 ```lua title="out/main.lua"
 function greet(name)
@@ -97,14 +98,17 @@ nebra build
 
 ```
 error[E2001]: expected 'string', but got 'number'
- --> src/main.neb:8:7
+ --> /home/you/hello-nebra/src/main.neb:8:13
   |
 8 | print(greet(42))
-  |       ^^^^^^^^^
+  |             ^^
   = help: write a value of type 'string', adjust the annotation, or use 'as string' to assert the type
+  = note: it is given to the parameter 'name'
+
+Build FAILED.
 ```
 
-Nothing was written to `out/`. A failed build never emits partial output.
+Nothing was written: `out/` still holds the output of the last build that succeeded.
 
 ## Add a second module
 
@@ -156,13 +160,7 @@ boundary, so calling `average("nope")` is caught at compile time.
 local _mod0 = require("math_utils")
 local clamp = _mod0.clamp
 local average = _mod0.average
-local scores = {
-	88,
-	94,
-	71,
-	100,
-	65
-}
+local scores = { 88, 94, 71, 100, 65 }
 print("average: " .. tostring(average(scores)))
 print("clamped: " .. tostring(clamp(140, 0, 100)))
 ```
@@ -181,7 +179,8 @@ index_base = 0   # this is the default
 
 With `index_base = 0`, Nebra array literals and index expressions are 0-based in *your* source, and
 the compiler shifts them to Lua's 1-based convention on the way out. `items[0]` compiles to
-`items[0 + 1]`, and `ipairs` is replaced by a polyfill that yields 0-based indices.
+`items[1]` and `items[i]` to `items[i + 1]`, and in a loop over `ipairs(items)` the index counts
+from 0.
 
 That is convenient if you are coming from almost any other language, and jarring if you are coming
 from Lua. To keep Lua semantics, say so explicitly:
@@ -205,7 +204,7 @@ Every build writes a runtime registry describing your classes, interfaces, enums
 variables, so the [`reflect` library](../advanced/reflection.md) can look them up at run time. It is
 genuinely useful for serialisation, dependency injection and plugin systems.
 
-It also means the top of every generated file carries a metadata block you did not write. If you are
+It also means that every generated file carries lines you did not write, one for each declaration. If you are
 not using reflection, turn it off and the output gets noticeably smaller:
 
 ```toml title="nebra.toml"
@@ -223,8 +222,8 @@ While you are working, keep a watcher running in a second terminal:
 nebra watch
 ```
 
-It recompiles the whole project whenever a `.neb` file changes, debounces bursts of saves, prints
-errors without exiting, and reloads `nebra.toml` on every rebuild so config changes take effect live.
+It recompiles the whole project whenever a `.neb` file or `nebra.toml` changes, debounces bursts of
+saves and prints errors without exiting.
 
 ## Where to go from here
 

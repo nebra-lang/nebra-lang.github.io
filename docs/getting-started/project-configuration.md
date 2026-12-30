@@ -44,8 +44,8 @@ generate_declarations = true    # also emit .d.neb type definitions
 ### entry
 
 `entry` names the file that is the program, relative to `source`: `main.neb` stands for
-`src/main.neb`. If you leave it out, `nebra run` looks for `main.lua`, `index.lua` or `init.lua` in the
-output directory, and `nebra compile` for `main.neb` or `index.neb` in `source`.
+`src/main.neb`. If you leave it out, `nebra run` and `nebra compile` take `main.neb`, `index.neb` or
+`init.neb` in `source`, whichever they find first, or the only file there is.
 
 Libraries usually have no `entry` at all, because they are imported rather than executed.
 
@@ -85,7 +85,7 @@ and code options still apply. Modules the files import are compiled along with t
 ```bash
 nebra run                  # compile the project and execute `entry`
 nebra run src/scratch.neb  # compile and run one file and what it imports, output goes to a temp dir
-nebra run -- alpha beta    # forward arguments to the script via the global `arg`, a `string[]`
+nebra run alpha beta       # the words are for the program, which finds them in the global `arg`, a `string[]`
 ```
 
 `nebra run` uses the Lua 5.4 interpreter embedded in the `nebra` binary, so it works on a machine with

@@ -14,7 +14,7 @@ nebra <command> [args]
 
 Run `nebra help` for a one-screen summary, and `nebra <command> --help` (or `-h`) for the arguments and flags of one command. The sections below are the complete reference.
 
-Commands that work on a project find it from anywhere inside of it: they look for `nebra.toml` in the current directory and then in the directories above. Paths you type stay relative to where you are, everything the project configures is relative to its `nebra.toml`. A flag or argument a command does not know is an error.
+Commands that work on a project find it from anywhere inside of it: they look for `nebra.toml` in the current directory and then in the directories above. Paths you type stay relative to where you are, everything the project configures is relative to its `nebra.toml`. A flag or argument a command does not know is an error, and so is an empty one, as a script passes when a variable is not set. Two commands take more than they know: what follows the files of [`nebra run`](#nebra-run-files-arguments) is for your program, and [`nebra lps`](#nebra-lps) ignores flags that editors add.
 
 ---
 
@@ -47,11 +47,13 @@ Scaffolds a project from a template. The spec can be:
 
 A `setup.neb` can import modules that lie next to it.
 
+The directory, by default named after the template, has to be new or empty. It is so again when the project is not finished: when the template cannot be fetched, the setup script fails or calls `os.exit` with an error code, or you press Ctrl+C.
+
 | Flag           | Description                                              |
 |----------------|----------------------------------------------------------|
 | `--skip-setup` | Clone the template but don't run its `setup.neb`         |
-| `--offline`    | Use only the cached registry; don't fetch from network    |
-| `--no-cache`   | Bypass the local git cache for this run                  |
+| `--offline`    | Use only the cached registry and template; don't fetch from the network |
+| `--no-cache`   | Read the registry index again instead of using the cached one |
 
 ```bash
 nebra create gh:DasDarki/nebra-app-template my-game
@@ -69,7 +71,7 @@ Compiles the project (no args) or specific `.neb` files (with args).
 
 **File mode** - compiles the given files and the modules they import with the settings of the project they belong to: the nearest `nebra.toml` at or above the directory the files share, or the one you name. Output lands in that project's `<output>` dir, laid out as in a build of the project. Files that belong to no project are compiled with the defaults into `out/` of the current directory. File mode runs no `[scripts]`, keeps the files of earlier builds and writes no `.d.neb` for a project, because it only sees a part of it.
 
-A file that does not exist, a configuration that cannot be read and an [asset](../advanced/configuration.md#assets-table-optional) that is missing are errors, and nothing is written.
+A file that does not exist, a configuration, file or directory that cannot be read, and an [asset](../advanced/configuration.md#assets-table-optional) that is missing are errors. Nothing is written then, and the output of earlier builds stays.
 
 ```bash
 nebra build                          # project mode
@@ -85,7 +87,7 @@ Pre/post-build scripts from `[scripts]` run before/after the compilation of a pr
 ## `nebra watch`
 
 Watches `<source>/` recursively and recompiles the whole project whenever a `*.neb` file
-is created, changed, deleted, or renamed. File-system events are debounced so a burst of
+or `nebra.toml` is created, changed, deleted, or renamed. File-system events are debounced so a burst of
 saves triggers a single rebuild. A directory moved or unpacked into the sources counts as well.
 Compile errors are printed and the watcher keeps running; press `Ctrl+C` (or send `SIGTERM`) to stop.
 
@@ -94,7 +96,11 @@ Everything else in the output directory stays, also what a build script wrote th
 
 Unlike `nebra build`, the watch loop does **not** run `[scripts]` pre/post-build hooks - it
 only recompiles, so side-effecting hooks don't fire on every save. Each rebuild reloads
-`nebra.toml`, so changes to the output path or compiler options are picked up live.
+`nebra.toml` and the files it extends, so changes to the source and output directory or compiler
+options are picked up live.
+
+The source directory and `nebra.toml` may disappear and come back, as they do when you check out
+another branch. The watcher waits for them, and the output of the last build stays until then.
 
 ```bash
 nebra watch                  # rebuild on every change
@@ -103,24 +109,28 @@ nebra watch --debounce 150   # shorten the debounce window (ms, default 300)
 
 ---
 
-## `nebra run [files...] [-- args...]`
+## `nebra run [files...] [arguments...]`
 
 Compiles **and** executes via the embedded Lua 5.4 interpreter (KeraLua). State on the target machine is irrelevant - the binary brings its own Lua.
 
-Same file vs project mode as `nebra build`. In project mode the program is the project's `entry`; in file mode it is the file you name, or the one called `main.neb`, `index.neb` or `init.neb` when you name several. Everything after `--` is passed to the running script as the global `arg`, a `string[]` that is empty without arguments. Its first element is `arg[0]`, or `arg[1]` with `index_base = 1`.
+Same file vs project mode as `nebra build`. In project mode the program is the project's `entry`; in file mode it is the file you name, or the one called `main.neb`, `index.neb` or `init.neb` when you name several.
+
+`.neb` files and a `nebra.toml` at the beginning say what to run. From the first other argument on, everything is for your program, also a `--help` or the name of another `.neb` file. Put a `--` in front when its first argument is such a name, `--help` or empty. The program finds them in the global `arg`, a `string[]` that is empty without arguments. Its first element is `arg[0]`, or `arg[1]` with `index_base = 1`.
 
 The program runs in the directory you start `nebra run` in, so relative paths in its arguments mean what you expect.
 
 ```bash
 nebra run                       # project mode, entry from nebra.toml
-nebra run -- --verbose foo bar  # forward args to script
+nebra run --verbose foo bar     # the project, with three arguments
+nebra run -- notes.neb          # the project, with the name of a file as its argument
 
 nebra run src/script.neb        # one-off file
+nebra run src/script.neb foo    # the same with an argument
 ```
 
 The `package.path` is augmented with the compiled output dir and `nebra_modules/`, so cross-module requires Just Work. Exit code mirrors the Lua chunk's success, or is the one given to `os.exit`.
 
-In project mode the output is written to `output` like a build does it, but nothing is removed there and no `[scripts]` run.
+In project mode the output is written to `output` like a build does it, but nothing is removed there and no `[scripts]` run. A file that an earlier build left there is never taken for the program.
 
 ---
 
@@ -383,6 +393,8 @@ Starts the Language Server Protocol server over stdio. Editors invoke this trans
 nebra lps          # blocks reading from stdin / writing to stdout
 ```
 
+It takes no arguments of its own and ignores those that editors add, such as `--stdio`.
+
 It ends when the editor sends `exit`, closes the input or its process is gone, so a crashed editor
 leaves no server behind.
 
@@ -392,7 +404,7 @@ The server provides diagnostics, hover, go-to-definition, completion, signature 
 
 ## `nebra use [path]` / `nebra unuse`
 
-Forwards every call of `nebra` to another build, such as a local checkout of the compiler, until `nebra unuse`. The path may be a `nebra` executable, a `nebra.dll` or the directory a build put them in; an executable has to answer `version` as Nebra does. `nebra use` without a path shows which build is in use. The language server your editor starts goes through it as well; `nebra upgrade` and `nebra check` always act on the installed version.
+Forwards every call of `nebra` to another build, such as a local checkout of the compiler, until `nebra unuse`. The path may be a `nebra` executable, a `nebra.dll` or the directory a build put them in; an executable has to answer `version` as Nebra does. `nebra use` without a path shows which build is in use. On Linux and macOS the other build takes the place of the process, so a signal sent to it, its exit code and its console are those of the build. The language server your editor starts goes through it as well; `nebra upgrade` and `nebra check` always act on the installed version.
 
 ```bash
 nebra use ~/src/nebra/compiler/bin/Debug/net10.0
@@ -462,3 +474,7 @@ Prints a one-screen summary of every command, or the arguments and flags of one.
 | 1    | Any failure: compile error, test failure, missing file, install failure, etc. |
 
 For `nebra run` and `nebra compile`'d binaries, the exit code propagates from the user's Lua script (`os.exit(N)` works as expected).
+
+## Colors
+
+Output is colored when it goes to a terminal, and has no color codes in a file or a pipe. Set the environment variable `NO_COLOR` to any text to turn the colors off on a terminal as well. The same holds for what your programs write with the global `console`.

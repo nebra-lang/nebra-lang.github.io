@@ -54,10 +54,9 @@ library calls the codegen pass is allowed to use (e.g. integer division
 ### `entry` (string, optional)
 
 Entry-point Nebra file for `nebra run` / `nebra compile`, relative to
-`source`: `"main.neb"` stands for `src/main.neb`. When omitted, `nebra run`
-starts `main`, `index` or `init`, whichever it finds first, or the only file
-of the project; `nebra compile` starts `main` or `index`. `nebra build` warns
-about an entry that does not exist.
+`source`: `"main.neb"` stands for `src/main.neb`. When omitted, both
+start `main`, `index` or `init`, whichever they find first, or the only file
+of the project. `nebra build` warns about an entry that does not exist.
 
 ### `output` (string, default `"out"`)
 
@@ -66,13 +65,16 @@ root). `nebra build` removes what earlier builds left here unless `--no-clean`
 is passed. Files written since the build started, such as by a pre-build
 script, stay, and so do hidden entries, such as the `.git` of an output
 directory that is a checkout of its own. A directory that is not one of its own is left alone with a
-warning: the project root, one outside the project, one containing the source
-directory, `nebra.toml` or installed packages, and a symbolic link.
+warning: the project root, one outside the project, a symbolic link, one in
+`nebra_modules/` or `.git/`, and one that holds something the project needs, such as
+sources, a `nebra.toml`, installed packages, tests, or what `[assets]`, `globals`,
+`annotations`, `code.libs` and `extends` name.
 
 ### `source` (string, default `"src"`)
 
 Root directory the compiler scans for `.neb` sources. Files are imported
-relative to this directory.
+relative to this directory. Links to directories are not followed, and a directory
+that cannot be read is an error.
 
 ### `extends` (list of string, optional)
 
@@ -211,10 +213,12 @@ to the project root; values are paths relative to the output root.
 ```
 
 A target that ends in `/` is a directory the file is put into. `nebra build`
-fails when an asset does not exist, its target lies outside of the output
-directory, or it would write a file that the build or another asset writes
-too. Directories can share a target as long as their files do not. `run`,
-`test` and `watch` warn about such an asset, leave it out and go on.
+fails when an asset does not exist or cannot be read, its target lies outside
+of the output directory, or it would write a file that the build or another
+asset writes too. Directories can share a target as long as their files do not.
+`run`, `test` and `watch` warn about such an asset, leave it out and go on.
+Links in a directory are followed, except those that lead back to a directory
+they are in.
 
 ## Dependencies
 

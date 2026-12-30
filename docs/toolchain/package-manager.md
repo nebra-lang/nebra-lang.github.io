@@ -37,9 +37,9 @@ nebra-bench = "github:DasDarki/nebra-bench@v0.3.0"
 nebra-core = ">=1.0.0"
 ```
 
-The key is the name the package is installed and imported under: `name` or `@scope/name`, without path separators or a leading dot. `[dependencies]` of a package are installed with it, its `[dev_dependencies]` are not. A package names what it expects its user to have in `[peer_dependencies]`; after an install Nebra warns about every peer that is missing or has a version outside of the range.
+The key is the name the package is installed and imported under: `name` or `@scope/name`, without path separators or a leading dot. Nebra warns when the types of a package are declared for a module of another name, because an import of that name compiles and is not found when the program runs. `[dependencies]` of a package are installed with it, its `[dev_dependencies]` are not. A package names what it expects its user to have in `[peer_dependencies]`; after an install Nebra warns about every peer that is missing or has a version outside of the range.
 
-When several packages ask for the same name, one version is installed for all of them: the one the project itself declares, else the one asked for first. Nebra warns when that version is not in the range of the others.
+When several packages ask for the same name, one version is installed for all of them: the one the project itself declares, else the one asked for first. Nebra warns when that version is not in the range of the others; declare the package in your own `nebra.toml` to choose one.
 
 ---
 
@@ -114,9 +114,11 @@ nebra add github:owner/lua-math@v0.5.0 --dev
 nebra remove lua-math
 ```
 
-`nebra add` changes only the entry itself in `nebra.toml` - **your formatting and comments are preserved**, whether the dependencies are a table, an inline table or dotted keys. It installs the package at the newest version the specifier allows. When the package or one of its dependencies cannot be installed, `nebra.toml` and `nebra.lock` stay as they were. A package that is a development dependency moves to `[dependencies]` when it is added without `--dev`, and the other way around.
+`nebra add` changes only the entry itself in `nebra.toml` - **your formatting and comments are preserved**, whether the dependencies are a table, an inline table or dotted keys. It installs the package at the newest version the specifier allows. A package that is a development dependency moves to `[dependencies]` when it is added without `--dev`, and the other way around.
 
 `nebra remove` takes the name in `nebra.toml` or what the package was added as, such as `github:owner/lua-math`.
+
+Every command that changes packages does so completely or not at all: when a package cannot be fetched or linked, one of its [scripts](#lifecycle-scripts) fails, or you press Ctrl+C, `nebra.toml`, `nebra.lock` and `nebra_modules/` stay as they were. That holds for `nebra install` and `nebra pm update` as well.
 
 ---
 
@@ -206,7 +208,7 @@ pre_install = ["echo 'building native helpers...'", "make native"]
 post_install = ["./scripts/copy-assets.sh"]
 ```
 
-`pre_install` runs in the package's directory in the store before it is linked, `post_install` in `nebra_modules/<name>` afterwards. Every command is handed to the shell (`sh`, `cmd` on Windows) as it is written, with its quotes and variables.
+`pre_install` runs in the package's directory in the store before it is linked, `post_install` in `nebra_modules/<name>` afterwards. Every command is handed to the shell (`sh`, `cmd` on Windows) as it is written, with its quotes and variables. The first one that fails ends the install, and nothing of it stays.
 
 These are **disabled by default** - Nebra does not run arbitrary code from dependencies unless you opt in:
 
@@ -270,7 +272,10 @@ Every package lives in a scope, `@scope/name`, and a scope belongs to GitHub acc
 | `~/.nebra/store/<host>/<owner>/<repo>/<commit>/` | Materialized checkout, shared across projects; `<commit>@<directory>` for a package in a directory |
 | `~/.nebra/cache/registry/index.json`  | Registry index cache (refreshed by `nebra pm refresh-registry`) |
 | `~/.nebra/credentials.json`           | The GitHub login of `nebra login`, readable only by you |
+| `~/.nebra/lock/`                      | Files that several `nebra` at once lock; safe to delete when none runs |
 | `<project>/nebra_modules/<name>/`       | Link to the store; what the compiler reads from      |
 | `<project>/nebra.lock`                  | Pinned resolution; commit this                       |
 
 `nebra pm prune` resets the caches and the store; `NEBRA_HOME` moves `~/.nebra` elsewhere.
+
+Any number of installs can share these directories at the same time, as jobs of a build server do. They wait for each other where they would write the same files, and an install that was killed does not block the next one.

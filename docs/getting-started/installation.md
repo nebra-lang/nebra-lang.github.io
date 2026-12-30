@@ -13,8 +13,9 @@ on needs **no .NET runtime and no Lua installation**.
 ## One-line install
 
 This is the recommended route. The script detects your operating system and CPU architecture, pulls
-the matching release archive, extracts it to `~/.neb` and links the binary into `~/.local/bin` so it
-resolves in any new shell. It never needs administrator rights, and everything lands inside your own
+the matching release archive, puts the binary into `~/.nebra` and links it into `~/.local/bin` as
+`nebra` and, for less typing, as `neb`, so both resolve in any new shell. On Windows both are programs in
+`%LOCALAPPDATA%\Nebra`. It never needs administrator rights, and everything lands inside your own
 user directory.
 
 import Tabs from '@theme/Tabs';
@@ -53,11 +54,11 @@ nebra version
 
 ### Installing a specific version
 
-Set an environment variable before running the installer to pin a release tag instead of taking the
-latest:
+Set an environment variable for the installer to pin a release tag instead of taking the latest. It
+belongs behind the pipe, in front of `bash` or `fish`, since that is what reads it:
 
 ```bash
-NEBRA_VERSION=v0.2.0 curl -fsSL https://raw.githubusercontent.com/nebra-lang/nebra/master/scripts/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/nebra-lang/nebra/master/scripts/install.sh | NEBRA_VERSION=v0.2.0 bash
 ```
 
 ```powershell
@@ -71,8 +72,11 @@ Two more environment variables control where things go:
 
 | Variable | Default | What it controls |
 |----------|---------|------------------|
-| `NEBRA_INSTALL_DIR` | `~/.neb` | Where the release archive is extracted |
-| `NEBRA_BIN_DIR` | `~/.local/bin` | Where the `nebra` symlink is created |
+| `NEBRA_INSTALL_DIR` | `~/.nebra`, on Windows `%LOCALAPPDATA%\Nebra` | Where the binary goes |
+| `NEBRA_BIN_DIR` | `~/.local/bin` | Where the links `nebra` and `neb` are created, not on Windows |
+
+They are set in the same place as `NEBRA_VERSION`. The directories may exist already: the installer
+replaces only the binaries of Nebra, and leaves a `neb` that belongs to another program alone.
 
 ## Manual install
 
@@ -83,15 +87,17 @@ If you would rather manage `PATH` yourself, download the archive for your platfo
 |----------|---------|
 | Linux x64 | `nebra-linux-x64.tar.gz` |
 | Linux arm64 | `nebra-linux-arm64.tar.gz` |
-| macOS x64 | `nebra-osx-x64.tar.gz` |
-| macOS arm64 (Apple Silicon) | `nebra-osx-arm64.tar.gz` |
+| macOS arm64 (Apple Silicon) | `nebra-osx-arm64.tar.gz`, can follow later than the others |
 | Windows x64 | `nebra-win-x64.zip` |
 | Windows arm64 | `nebra-win-arm64.zip` |
 
-Each archive contains one binary, `nebra` (or `nebra.exe`). Extract it anywhere on your `PATH`:
+There is no archive for Macs with an Intel processor; [build from source](#building-from-source) there.
+
+Each archive contains one binary, `nebra` (`nebra.exe` on Windows, with a copy named `neb.exe`), next to
+the license and the README. Put it anywhere on your `PATH`:
 
 ```bash
-tar xzf nebra-linux-x64.tar.gz
+tar xzf nebra-linux-x64.tar.gz ./nebra
 sudo mv nebra /usr/local/bin/
 nebra version
 ```
@@ -104,7 +110,7 @@ You need the [.NET 10 SDK](https://dotnet.microsoft.com/download).
 git clone https://github.com/nebra-lang/nebra.git
 cd nebra
 dotnet build Nebra.sln
-./compiler/bin/Debug/net10.0/Nebra version
+./compiler/bin/Debug/net10.0/nebra version
 ```
 
 For a release build that behaves like the published binary:
@@ -142,13 +148,30 @@ Until `nebra unuse`, every call of `nebra` runs that build with the same argumen
 
 ## Uninstalling
 
-Delete the install directory and the symlink:
+Remove the links and the files the installer wrote:
 
 ```bash
-rm -rf ~/.neb ~/.local/bin/nebra
+rm ~/.local/bin/nebra ~/.local/bin/neb
+rm ~/.nebra/nebra ~/.nebra/LICENSE ~/.nebra/README.md
 ```
 
-On Windows, remove the install folder and the `PATH` entry the installer added.
+If `~/.local/bin` was not on your `PATH` before, the installer added it: for bash and zsh with the line
+below `# Added by nebra installer` in `~/.bashrc` or `~/.zshrc`, for fish in `fish_user_paths`. Take
+it out again unless other programs use that directory.
+
+On Windows, delete `%LOCALAPPDATA%\Nebra` and take it out of the `Path` variable of your user. With a
+`NEBRA_INSTALL_DIR` of your own, delete `nebra.exe`, `neb.exe`, `LICENSE` and `README.md` in it.
+
+What Nebra stored while you used it is still there, in `~/.nebra` (`%USERPROFILE%\.nebra` on Windows):
+
+| Path | What it is |
+|------|------------|
+| `store/` | The installed packages. The `nebra_modules/` of your projects link to them, so those projects need `nebra install` again without it |
+| `cache/`, `tmp/`, `lock/` | Clones and the index of the registry, unfinished downloads, and locks |
+| `credentials.json` | Your login for `nebra publish`; `nebra logout` removes it |
+| `override` | The build chosen with [`nebra use`](#using-a-local-build) |
+
+When you need none of that, delete the whole directory with `rm -rf ~/.nebra`.
 
 ## Next steps
 

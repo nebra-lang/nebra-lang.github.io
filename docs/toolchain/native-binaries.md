@@ -53,7 +53,7 @@ Step 3 is where the magic happens:
 
 After publish, the resulting executable is copied to `--out` (default: `./<name>` in the project root) and the temp directory is removed.
 
-When the binary starts, it puts its command-line arguments into the global table `arg` and runs the entry file: the `entry` of `nebra.toml`, or `main.neb`, `index.neb` or `init.neb`. An error that ends the program is printed with the position in the `.neb` source, and the exit code is 1:
+When the binary starts, it puts its command-line arguments into the global table `arg` and runs the entry file: the `entry` of `nebra.toml`, or `main.neb`, `index.neb` or `init.neb`, or the only file of the project. An error that ends the program is printed with the position in the `.neb` source, and the exit code is 1:
 
 ```text
 my_app: src/server/main.neb:13: boom
