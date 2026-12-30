@@ -8,6 +8,372 @@ description: "What changed in each Nebra release, newest first."
 
 All notable changes to Nebra are listed here, newest first. Entries under **Breaking** can make code that compiled before report errors; they are listed first so you can check them before upgrading.
 
+## Unreleased
+
+### Breaking
+
+#### Names and modules
+
+- A local is known from the statement after its declaration on, as in Lua. Code above it that used the name read a global that was `nil`; now the name means what it meant before, or is an error. Move the declaration above the functions that use it. ([Scope](language/variables.md#scope))
+- A function named like a built-in or declared function replaces it, which is what the generated code always did. Calls written for the replaced function are type errors now. Rename the function, or use `declare function` for an overload that exists at runtime.
+- Importing the same name from two modules is an error. Give one of them an alias with `as`.
+- `export` and `extend` inside a block or function are errors. They had no effect there. Move them to the top level of the file.
+- `import_path` is `"root"` by default. Imports are written as the path of the module from the output root, so `require` finds them from files in subdirectories; there an import could load another module than the one it was checked against, or fail. Set `import_path = "relative"` when your host resolves a path against the file asking for it. ([`[code]`](advanced/configuration.md#code---codegen-tweaks))
+- Importing a value from a file outside of the source directory is an error. The build never wrote that file. Move it below `source`, use `import type`, or list its directory in `[code] libs` if the host provides it.
+- `import_statement` without a `%s` is an error.
+- Built-in types are written in lower case only. `String` or `Number` used to mean `string` and `number`; now it is a class of that name.
+
+#### Functions and statements
+
+- A line that starts with `(` after a call always goes on with that call, as in Lua. In `connect()` followed by `(client as any):start()` on the next line, the second line was taken for a statement of its own, while other calls on the next line were not. The compiler warns about every such line (`E1017`). End the line above with `;`.
+- With `immutable_default = true`, loop variables and imported names cannot be assigned either. Copy the value into a `local mut` first. ([Mutability](language/variables.md#mutability))
+- Assignments to immutable variables are reported wherever they are written: in callbacks, in nested functions, through `++` and in assignments to several variables. Only some statements were looked at before. Declare the variable with `local mut`.
+- Assigning a `<const>` or `<close>` variable is an error in every project, not only with `immutable_default`.
+- Getters and anonymous functions with a return type have to return a value on every way through them, as other functions do, and a `match` that leaves out a case does not count as returning. Add the missing `return`, or let the return type allow `nil`. ([Returning on every way](language/control-flow.md#returning-on-every-way))
+- With `strict_nil = true`, reading a local that may not have been given a value yet is an error (`E2040`), and a field counts as initialized only when every way through the constructor assigns it.
+- `continue` outside of a loop is an error like `break`, and neither can leave a loop from inside of a callback or a deferred block.
+- Returning a value from a constructor or a deferred block is an error (`E2041`), as nobody receives it. `return self` in a constructor stays allowed.
+- `exhaustive_match` checks more: an arm with a `when` guard does not count as handling its case, the values of `boolean`, `nil` and literal types and the subclasses of a class are known, and a match expression over a type with any number of values needs a wildcard. It no longer looks at a single `if`, only at chains with an `elseif`. Add the missing arm or a `case _`. ([Exhaustive matching](language/pattern-matching.md#exhaustive-matching))
+- Using the value of an `async` function called without `await` is an error (`E2043`). There never was a value: it was `nil` at runtime. Write `await`, or pass a function that takes the result. ([Async](language/async-await.md#calling-without-await))
+- The arguments of an awaited call are checked, and an `async` function does not fit a function type that promises a result.
+- An `else` on a later line behind a `guard` that ends the branch of an `if` belongs to the `if`. It was taken for the `else` of the `guard`, so the other branch never ran. Write the `else` of a `guard` on the line its condition ends on. ([Guard](language/control-flow.md#guard))
+- `return f()` is checked with every result of `f`: a function declared to return one `number` cannot return a call that gives more, as its callers would receive all of them. Write `return (f())` to pass on the first one. ([Several results](language/functions.md#passing-results-on))
+
+#### Types
+
+- The bounds of type parameters hold everywhere: `new Box(5)` or `Box<number>` for a `class Box<T extends Animal>` is E4022. Only calls of generic functions were checked before, with a message about `T`. Pass a type that fits, or widen the bound. ([Bounds](language/types.md#generics))
+- Wildcards are checked: a `Box<? extends Animal>` does not take a `Box<number>`, and `Box<? super Dog>` only takes boxes of `Dog` and what it is based on. They used to take anything. ([Wildcards](language/types.md#wildcards))
+- `allow_any = false`, and so `preset = "strict"`, also reports parameters and results of named functions and methods whose type nothing tells (E2015). Annotate them. ([Configuration](advanced/configuration.md))
+- `for x in list` over a list, a table, a number or another value that is no iterator is E2031. It failed at runtime. Write `ipairs(list)` or `pairs(table)`. ([Control flow](language/control-flow.md))
+- `import * as shapes` and `import shapes` of a module of the project are typed: names it does not export, wrong arguments and members of another side are errors. They were `any`. ([Modules](language/modules.md))
+- The functions of the standard library have more exact types, for example `tonumber(x)` gives `number | nil` and `pcall` the results of the function. With `strict_nil` such a value has to be checked before it is used as a `number`.
+- Comparing a number with a string by `<`, `>`, `<=` or `>=` is a type error. It failed at runtime.
+- A required parameter after one with a default value has to be given. It arrived as `nil` before.
+- A member that is declared twice in an interface or struct type is E4052. One of them was ignored.
+- `private name: string`, `public`, `readonly` and similar words in front of a class member are errors with the Nebra way to write it. They declared a field called `private`.
+- `Player.heal()` for a method of an instance is E2033. Create an object first, or pass one: `Player.heal(player)`.
+- The value of an enum member has to be a constant: a number, a string, or an operation on them such as `1 << 3`. Anything else was counted as if the member had no value. ([Explicit values](language/enums.md#explicit-values))
+
+#### Classes, interfaces and annotations
+
+- A `function` member of an interface is called with a dot and gets no `self`, as documented. An instance method does not implement it any more; write `method` in the interface, or a `static function` in the class. ([Interfaces](language/interfaces.md#method-and-function-members))
+- Members of a class that share a name are an error where they used to overwrite each other: a field and a method, a private member and one of the base class, a field declared again with another type. Rename one of them. ([Names of members](language/classes.md#names-of-members))
+- Members that an interface inherits from other interfaces are required of a class that implements it, as is every overload of a method. An `async` method and one that is not cannot implement each other.
+- An `override` has to keep the parameters that may be left out, and static methods follow the same rules as methods.
+- An operator belongs to its left operand. `2 * vector` with an `operator *` of `Vector` is an error; it used to fail at runtime or call the operator with swapped operands. Write `vector * 2`.
+- Private and protected static members cannot be used from outside, and neither can instance members through the class. Both compiled before.
+- Contracts are stricter: a value of a contract with more fields does not fit the one it extends, `is` tests the fields for their classes, enums and contracts instead of only for a table, and the bounds of `@length` have to be whole numbers from 0. ([Contracts](language/contracts.md))
+- Annotation files are checked like other code and know the standard library, `ir` and what they import, not the globals of the project. An `apply` that returns nothing is an error; return `target`, or `{}` to remove it. ([Annotations](advanced/annotations.md))
+- Arguments of annotations have to be literals or tables of them. A name such as `@tag(name)` was passed as the text `"name"`; write the quotes. Arguments and targets of the builtin annotations are checked too.
+- `print` in an annotation writes to standard error.
+- `[sides]` is checked wherever a symbol is used: in types, `instanceof`, `super` calls, accessors, operators and type parameters. ([Sides](advanced/sides.md))
+- Two extension members that end in the same call, a method and a getter of one name, are an error.
+
+#### Declaration files and the standard library
+
+- Syntax errors in declaration files are reported, also in those of installed packages. They used to be ignored together with everything that followed them. ([Declaration files](language/declarations.md))
+- Code in a declaration file is an error: a `local`, a function or method with a body, a statement. It never had an effect. Write the `declare` form instead, such as `declare function f(x: number): number`.
+- Importing a name that a `declare module` does not declare is an error. Add the name to the declaration, or remove the import.
+- The name of a `declare module` is not a variable any more. Code that used it as one needs `import * as name from "name"`, or a `declare name: ...` for a real global.
+- `declare extend` and `declare function a.b` are errors. Neither had an effect at runtime. Put the `extend` into a `declare module`, and declare an interface and a value of it for a table of functions.
+- The modules in the generated declaration file are named after the package: `shop` and `shop/model/player` instead of `init` and `model/player`. Imports from an installed package were always written this way; a project that loads the generated file through `globals` has to import the new names.
+- A function whose `...` has another type than the `...` of the expected function type is a type error, such as `function(...: string)` for `(...number) -> nil`.
+- `utf8`, `warn`, `getfenv`, `setfenv`, `newproxy` and `gcinfo` are declared now. If a source file declares one of them itself, such as with `declare utf8: any`, remove that line. A `declare utf8: ...` in a declaration file takes the place of the built-in one; for the functions, remove yours or name the built-in one in `[stdlib] disabled`.
+- `os.remove`, `os.rename` and `file:close` return `boolean?`, as they give nil when they fail. With `strict_nil`, compare the result or use it as a condition instead of assigning it to a `boolean`.
+- `bit` no longer has the functions only `bit32` has (`extract`, `replace`, `btest`, `lrotate`, `rrotate`), and `bit32` no longer has `tobit` and `tohex`. They never existed at runtime. Use `bit.rol` and `bit.ror` to rotate with LuaJIT.
+- `arg` is declared as `string[]`. A project that declares it itself reports E1001: remove its `declare arg`, and rename a top-level `local arg`.
+- Library functions of `json`, `fs`, `http`, `console` and `project` check their arguments: a table where a string is expected raises `bad argument #1 to 'writeFile' (string expected, got table)`. `json.encode` refuses strings that are not valid UTF-8; encode binary data first, such as as hexadecimal text.
+- Errors of library functions begin with the position of the call, as those of Lua do. Code comparing the whole message has to search in it instead.
+
+#### Configuration, commands and packages
+
+- Invalid values in `nebra.toml` stop the build: an unknown `preset`, `import_path`, `concat_operator` or side name used to be ignored. The message names the values that exist.
+- A file in `extends` that is missing or cannot be read, and files that extend each other in a circle, stop the build.
+- Values in `nebra.toml` win over those of an extended file even when they are the default, and `[scripts]`, `libs` and `auto_imports` of the project are no longer dropped. Remove a value from the project to get the one of the extended file.
+- `nebra build <files>` and `nebra run <files>` use the `nebra.toml` of the project the files are in, with its output directory and code options. They used to compile with the defaults into `out/`. A configuration named on the command line determines the project directory as well.
+- `nebra build` fails when an asset does not exist or its target lies outside of the output directory.
+- Unknown flags and arguments, files that do not exist and configurations that cannot be read are errors for all commands around projects and packages.
+- `nebra test` exits with 1 when no test matches the filter, when the test files contain no tests, and when a test calls `os.exit`, which no longer ends the run. Arguments that begin with `-` and are no known flag are errors.
+- `nebra install` keeps the commits in `nebra.lock`. It used to move branches and ranges to their newest commit each time; run `nebra pm update` for that.
+- `nebra install --frozen` fails when `nebra.lock` is missing, broken or does not match `nebra.toml`. It used to resolve again silently. Run `nebra install` once and commit the lockfile.
+- A lockfile that cannot be read is an error for `nebra install` instead of being replaced. Restore it, or run `nebra pm update`.
+- `nebra publish`, `unpublish` and `scope` exit with 1 when they only opened the browser, because nothing has been sent then. Run `nebra login` first in scripts.
+
+### Added
+
+#### Language
+
+- Classes, enums and interfaces can be declared inside blocks and functions.
+- Functions, classes, enums and imports of a block can be used by functions written above them, as at the top level of a file. ([Definition order](language/functions.md#definition-order))
+- Locals and functions may take the name of a built-in, as in `local print = print`.
+- Optional calls can stand as statements: `callback?()` and `player?.update()`. ([Optional call](language/nilability.md#optional-call-))
+- `defer` takes `super:method()` and optional calls. ([Defer](language/control-flow.md#defer))
+- `await` gives every value a callback receives with its type, in assignments to several variables too. ([Await](language/async-await.md#await))
+- The functions of the `string` library are methods of strings: `name:upper()`, `("%d"):format(5)`, `text:gsub("a", "b")`, also in completion and hover. An `extend string` method of the same name comes first. ([Methods of strings](language/strings.md#methods-of-strings))
+- `<T implements Named, U>` declares two type parameters when `Named` is an interface and `U` no known type.
+- `keyof T` and `T[K]` work with type parameters, as in `function get<T, K extends keyof T>(object: T, key: K): T[K]`.
+- Assignments, `assert(x)`, `guard`, `type(x) == "string"`, comparisons with a literal, fields such as `self.target` and fields that tell the members of a union apart narrow a type. ([Narrowing a type](language/types.md#narrowing-a-type))
+- The warning E2030 tells of a comparison that is never true, such as a misspelled `mode == "fsat"`.
+- A line that starts with `(` and so calls what the line above ends with gives a warning. ([Functions](language/functions.md#a-parenthesis-at-the-start-of-a-line))
+- Tables that serve as classes in Lua code, with `Animal.__index = Animal` and `setmetatable(self, Animal)`, are known as such: their fields, methods, operators and entries are not reported as unknown. ([Classes made of metatables](language/tables.md#classes-made-of-metatables))
+- `meta` is no longer a reserved word. It only has a meaning in front of a field name in a table type, as in `{ meta __index: ... }`.
+- The help of a type error in a contract names the fields it does not have, such as `'Options' has no 'siz'`.
+- `extend` works for nullable types, lists, generic classes with given arguments, and `any`: `extend string?`, `extend any[]`, `extend Box<any>`. ([Extended types](language/classes.md#extended-types))
+- `@overrideIs` can be used on an interface, for types a host such as nanos world declares. A class that extends it is tested with the same template.
+- Annotations take tables as arguments, run on constructors, methods of an `extend` block and declarations nested in functions, and can remove their target or replace it by several.
+- A `__gc` method gives a warning on Lua 5.1 and LuaJIT, which never call it.
+- The documentation lists what every operator and metamethod does on each target. ([Operators per target](language/classes.md#operators-per-target))
+
+#### Modules and declaration files
+
+- `import_path = "package"` for libraries of several modules: they load each other by the name of the package, so they also work inside of `nebra_modules/`. ([Publishing a package](toolchain/package-manager.md#publishing-your-own-package))
+- A warning for an imported file with a dot in its path, which `require` cannot find.
+- A `declare module` can hold `import type { A } from "..."`, `export { A } from "..."` and values of enums, and types marked `local` that it uses without exporting them.
+- `export declare` marks what can be imported from a declaration file next to a Lua file.
+- Members, fields, enum members and parameters in declarations can be named like a keyword, such as `match`.
+
+#### Tools
+
+- `arg` always exists under `nebra run`, empty without arguments, and takes any text, line breaks included.
+- Test files import the modules of the project by their normal names, `from "calc"` instead of `from "../src/calc"`.
+- A failed `toEqual` shows nested tables and the first key that differs.
+- Packages can be installed and imported under a scoped name, `import { x } from "@scope/name"`.
+- Commands can be started in any directory of a project.
+- Keys in `nebra.toml` that Nebra does not know are reported with a warning, their line and the key that was probably meant. So are `globals` that do not exist and unknown names in `[stdlib] disabled`.
+- A target in `[assets]` that ends in `/` is a directory the file is put into.
+- A shared file in `extends` can bring its own `globals`, `annotations`, assets and `libs`: paths the project does not have are looked up next to the shared file.
+- Version ranges may leave out numbers and be combined: `^1`, `~1.2`, `>=1.2 <2`, `1.x`. A plain version finds its tag with or without the leading `v`.
+- `nebra install --offline` resolves dependencies that are not locked yet from the cached clones and the cached registry index.
+- Installing warns about peer dependencies that are missing or have the wrong version.
+- The compiler warns when a value is imported from a package that ships no `.lua` file for the module. Dependencies are not compiled with the project.
+- `gh:owner/repo` and `git@host:owner/repo.git` work as specifiers, and repositories in nested groups or at the root of a host.
+
+### Changed
+
+- `match` expressions, `??`, `?.`, optional calls and interpolated strings are written as plain statements and operators instead of functions that are created and called on the spot, which makes them several times faster.
+- The accessors and operators of a class are looked up through one metatable for the class instead of functions created for each object. Creating and using objects with accessors is about eight times as fast on Lua 5.4 and far faster with LuaJIT.
+- The runtime helpers a file does not need are not written into it, and calls inside of `async` functions no longer run out of stack after many `await`s that are answered at once.
+- Projects with many files compile faster. The time for the types of imports grew with the square of the number of files.
+- Files with many numbers are parsed faster. Every number literal made the parser look at the rest of the statement.
+- The released `nebra` starts faster, as its code is compiled ahead of time. A small project builds in about half the time. The download is about 11 MB larger.
+- `minify` strips whitespace and comments only, as documented. It also renamed locals, to names that were longer than the original ones. Set `[mangle] enabled = true` as well for the smallest output.
+
+### Fixed
+
+#### Names and modules
+
+- `local x = x`, `for i = i, 5 do` and other uses of a name next to a new declaration of it work with mangling and minification.
+- `function name()` assigns a local, parameter or outer function of that name instead of being reported as a second declaration, and a global function declared inside a block or function can be used after it.
+- Using an enum or an import before it has run is reported like using a class or function too early.
+- An overload declared below a local can use that local.
+- A label declared twice, a `goto` to an unknown label and a `goto` into the scope of a local are reported. The generated Lua used to fail when it was loaded.
+- Types in default values of parameters and in the types of anonymous functions are resolved in every case.
+- Overloads, type checks and subclasses work in files that have a function or variable called `type`, `pairs` or `setmetatable`.
+- In tests, a module imported by its name and by a relative path is loaded once.
+- On Linux, `Player.neb` and `player.neb` are two modules.
+- A module of the project is used before a package of the same name, as at runtime.
+- `nebra run` with a single file finds the modules its imports import.
+- A class named like a built-in type apart from the case, such as `Thread` or `Any`, is its own type.
+- `import { x } "lib"` without `from` is one error that says so.
+- A file can declare and import any number of names, and its functions can use all of them. Beyond the limits of Lua the generated code did not load ("too many local variables", "too many upvalues"). A function with more than 200 local variables is an error of Nebra now.
+- Mangled names are short (`a`, `b`, `c`) and the same in every build. They were random and mostly longer than the names they replaced. ([Mangling](advanced/configuration.md#mangle---symbol-name-mangling))
+- `mangle_params` takes effect. Parameters followed `mangle_locals`.
+- Mangling keeps the names of global functions and of declared classes and enums, which other files and the host know them by.
+
+#### Expressions and statements
+
+- A statement such as `f(1)(2):m(3)` is one chain of calls. It was taken apart into the statements `f(1)` and `(2):m(3)`.
+- A `match` expression, `x as T` and `x!` have one value, as their types say. A call returning several values in one of them passed on all of them, for example to `print` or into a table.
+- `tonumber(text:match("%d+"))` and other calls whose last argument gives an unknown number of values are accepted when the parameters they may not reach are optional.
+- `~a` on Lua 5.1 and 5.2 is an error like the other bitwise operators. It used to compile to `nil`.
+- `...` in a function without `...`, an unknown attribute such as `local x <foo>`, and two `<close>` variables in one `local` are errors of Nebra. They used to end up in Lua that does not load, or were ignored.
+- Hexadecimal numbers with a fraction or an exponent, such as `0xA.8p0`, work on Lua 5.1.
+- A source file that is not UTF-8 keeps the bytes of its strings.
+- Long chains of `??` compile to one `if` after the other instead of ever deeper ones.
+- `strip_unused` works: local functions nothing calls, local variables nothing reads and imported names nothing uses are no longer in the generated Lua. An import still loads its module, and a variable whose value is a call stays. ([`[code]`](advanced/configuration.md#code---codegen-tweaks))
+- One analysis decides whether code can reach the end of a function. It follows labels, `break N`, `continue`, `try` and matches that handle every case, and is behind missing returns, the warning about unreachable code, functions returning `never` and constructors that leave fields empty, so these no longer contradict each other.
+- A type pattern with a base class or interface fits a value whose type is a union of classes, and a value pattern one of a union that contains it.
+- `await` in a plain function inside of an `async` one is reported, and `defer` is allowed there on Lua 5.1.
+- An `async` function works as a callback that is given more arguments than it takes. The first one too many was called as a function.
+- An `await` takes only the first call of its callback. A second one, as events make, continued the next `await` instead.
+- `await` on an `async` function with varargs works when parameters before them are left out.
+- An `async` function that raises an error closes its `<close>` variables on Lua 5.4.
+- `...` can be used in a deferred block that contains another `defer`.
+- A `goto` to a label at the end of a block can stand in front of a `<close>` variable of that block on every target with `goto`.
+- `deep_freeze` without `immutable_default` no longer freezes tables of variables that are not immutable. ([Deep freeze](language/variables.md#deep-freeze))
+- The messages on jumps, non-exhaustive matches and Lua versions say what is wrong with names as they are written in the code and in `nebra.toml`.
+
+#### Types
+
+- Plain Lua code has far fewer type errors:
+  - `local t = {}` takes list elements and any keys, and `local M = { a = 1 }` also has the fields and functions the file gives it later, by name or through `self`. ([Fields added later](language/tables.md#fields-added-later))
+  - A call may leave out parameters without a type, as in `f(1)` for `function f(a, b)`. ([Arguments of a call](language/functions.md#arguments-of-a-call))
+  - `local x = nil` and a field that starts as `nil` take any value later.
+  - Arithmetic on values of unknown type keeps their result unknown, so `x * 2 .. y` joins text, and `for i in 1..n` counts up to an `n` without a type.
+  - `"a" .. b .. c` with two numbers at the end joins text.
+- `select(2, f())` has the type of the second result, `(loadstring or load)(code, name, mode, env)` takes the arguments of either function, and `{ ... }` of a function without types takes any key.
+- A function that returns a value of unknown type on one way and `nil` or a number on another has a result of unknown type. It was taken for the known one.
+- `list["name"]` with a name written as text is the same as `list.name`.
+- Table literals, functions and empty tables are typed for the place they are written for: in arguments, assignments, lists, maps, unions, `match` arms and the branches of `and`, `or` and `??`. Literal types, enum members and parameters of callbacks are known there, and the rules of contracts are checked.
+- A narrowed type is right after `elseif`, early returns, loops, `try` and closures: it is kept where it holds and dropped after an assignment.
+- `is` and `match` keep the members of the narrower type with a base class, look at type arguments, and give the binding of a type pattern its type.
+- A call with several results as the last argument or list entry gives all of them, and one where a single value is taken gives the first, as in `map[key()]`.
+- Overloads: the compiler picks the one that runs, a function with overloads keeps them all when it is stored or passed on, `nil` picks the overload that names it, and a type parameter in one overload is told by its arguments.
+- Classes, interfaces, structs, lists, maps and `table` fit each other by one set of rules. A class instance fits a struct with its fields, a list fits `{ [number]: T }`, anything made of a table fits `table`, a `T` fits `Partial<T>`, and a function with optional parameters fits a shorter function type.
+- A named vararg `...names: string` is a `string[]` in methods, constructors and interface methods too, and their default values are checked.
+- Values of an enum with a number or string behind them work with `#`, `<`, `>`, `<=` and `>=`.
+- `string | number` values can be concatenated, and comparing with `nil` works for classes with `operator ==`.
+- A parameter with a default value takes `nil` with `strict_nil`.
+- `T` is inferred from arguments for `Partial<T>`, `Required<T>` and `Pick<T, K>`.
+- `await get(url)` works for a function with optional parameters in front of its callback.
+- A type parameter that is bounded by itself is reported (E2032) and no longer hangs the compiler. Large nested types take less time and memory.
+- A mistake is reported once and where it is: the argument or field that does not fit is underlined, with the name of the parameter or field. Unknown fields of unions and primitive types are reported, and the advice of many messages fits the place.
+- In a declared enum, members without a value stand for whatever the host gives them; the compiler no longer takes them for 0, 1 and 2 in constant expressions.
+
+#### Classes, interfaces and annotations
+
+- The operators of a class work the same on every target, including `//`, `#`, `>`, `>=`, the bitwise operators and `==` with a value of another type. Some were left out or failed on Lua 5.1, 5.2 and LuaJIT.
+- `__pairs`, `__call` and `__gc` methods work on instances, also inherited ones. `pairs(x)` calls `__pairs` on Lua 5.1 and LuaJIT as well.
+- An `operator []` sees every key. Names such as `new` used to give the function of the class.
+- An object belongs to its class while the constructor of its base class runs, so a method that constructor calls is the one of the subclass.
+- Overriding only the getter or only the setter of a property keeps the other one.
+- `++` on a property that cannot be written is an error, and `value["name"]` finds accessors and methods like `value.name`.
+- An abstract method that a class in between implements is not asked for again.
+- A getter and a setter can implement a field of an interface, and a field typed `T?` may be left out of a class as it may of a table.
+- A default method of the more specific interface wins over one the base class took from another interface. Defaults can use classes, extensions and enums declared anywhere in their file.
+- Functions in a table written for an interface are checked against its methods.
+- Extensions of the same name in different modules do not overwrite each other, and `get_hour` and the getter `hour` are different members.
+- Types of the same name in different modules are told apart by `is`, `instanceof` and overloads.
+- `super` as a value, a second `super(...)`, `super.x`, `instanceof` with something that is no class, `static get`, `method` in a class and `new Box<number>()` are explained instead of causing a crash or errors about something else.
+- `Player.new()`, `this`, `self` in the default value of a field, an abstract method with a body and a field in an `extend` block are explained with what to write instead.
+- `super(...)` inside of a `return` is an error with its place instead of a crash of the compiler.
+- Using an operator a class does not have names the operator that is missing, once.
+- `value is Box` without type arguments no longer warns about them.
+- A type parameter whose bound names it, as in `T extends Comparable<T>`, no longer crashes the compiler, and its argument is checked.
+- Reflection lists overloads and local functions and describes structs, literal types and varargs. Very large types no longer use up the memory.
+- Problems of annotations name the file, the line and the reason. An annotation that never ends is stopped, and wrong results of `apply` no longer crash the compiler.
+- A class rewritten by an annotation keeps its reflection id.
+- An annotation on a function with `try` keeps the `catch`.
+- An annotation file or a file of `globals` that cannot be read is reported. It was passed over.
+- A syntax error in a file listed under `globals` is the only error reported, not every use of what the file declares.
+- `@side(client, server)` can be used everywhere, and modules that run on both sides can be imported by both.
+
+#### Declaration files and the standard library
+
+- The generated declaration file can be used in place of the sources of a library. It imports the types of other modules, keeps re-exports, overloads, `async`, inferred types, operators, enum values, default methods, annotations and documentation, and gives the same types and errors as the sources.
+- Names passed on by `export { ... } from` keep their type and their overloads, whatever the order of the files.
+- Every declaration of an overloaded `declare function` counts, not only the last one.
+- Every `declare module` has a scope of its own: its members can use its types, modules can have the name of a global such as `math`, several blocks can make up one module, and types of the same name in two modules are different.
+- `export { a }` without `from`, `type X = ...` in a declaration and other broken declarations are explained instead of crashing the compiler.
+- A `...T` at the end of a function type, as in `(text: string, ...any) -> nil`, takes any number of arguments, and callbacks with any number of fitting parameters. It used to stand for exactly one. ([Function types](language/types.md#function-types))
+- A default method of an interface can use the local functions, locals and imports of its file, also for classes in other files.
+- A package that ships only its build output is found by its declarations even when it has a `nebra.toml`.
+- Modules of a package import from the source directory of the package, not from that of the project using it.
+- Types of a package are reflected under the name the package registers them by, and `reflect.get` with such a name no longer causes a warning.
+- Generated declarations keep that a function handed out by another one, or stored in a table or field, is `async`: its type names the callback `await` passes.
+- The declarations of Lua's library cover the manuals of Lua 5.1 to 5.4 and LuaJIT: `utf8`, `warn`, `getfenv`, `setfenv`, `debug.setcstacklimit`, `table.foreach`, `bit.rol`, `bit.ror`, `bit.bswap`, `jit.opt` and others were missing.
+- Valid calls such as `debug.sethook()`, `debug.sethook(f, "", 1000)`, `error()`, `collectgarbage("incremental", 100, 200, 10)` and `string.gmatch(s, pattern, init)` are accepted.
+- `[stdlib] disabled` also removes the libraries of the embedded runtime, such as `json`, `fs` and `http`, or single functions of them.
+- A library function can fail any number of times. The second error caught with `pcall` used to end the process, and so did `json.encode` of a table containing itself.
+- Library functions called in a coroutine return their result. They used to return their argument.
+- Text outside of ASCII is no longer replaced with `?` in errors, arguments, files, requests and JSON. `fs` and `http` keep binary data as it is.
+- Integers keep their precision in `json`, `http` and `project`, `nil` stands for an omitted argument, and an empty table is accepted as a list.
+- The fields of `HttpOptions` are optional. Timeouts above 60 seconds work, an expired one is named in the error, headers of the body such as `Content-Type` are sent, and query values do not depend on the language of the system.
+- `json` encodes and decodes deeply nested values, and its errors name the line and column.
+- Output of `io.write` appears before later output of `console` and before errors.
+- `project.writeGitignore` accepts a directory, and `project.runShell` passes quotes and backslashes unchanged.
+
+#### Building, running and testing
+
+- Errors in modules imported with `./` and in projects whose path contains a space name the `.neb` line. Setup scripts of `nebra create` do so too, and show compile errors with their source.
+- Error objects are reported with their `message` instead of an address.
+- Source maps and error positions are exact with `minify = true`, and for field initializers, `until`, `elseif` and tables over several lines.
+- `nebra run file.neb` and `nebra test` leave no temporary files behind, also after `os.exit` or Ctrl+C.
+- `nebra watch` notices directories moved into the sources and changes made during a build, and removes the output of deleted and renamed files.
+- `nebra build` reports an output directory it cannot write to instead of crashing, and keeps hidden entries in it, such as `.git`.
+- `nebra test` runs the remaining files after an error outside of a test, and always prints the summary. `test/` and `tests/` can be used side by side.
+- Errors in `beforeEach` and `afterEach` are shown, a test does not run after a failed `beforeEach`, and hooks end with their file.
+- `toBeNear` fails for nan, `toEqual` compares tables that contain themselves, `toThrow` looks into error objects.
+- Programs of `nebra compile --aot` have the runtime libraries.
+- `nebra watch` quotes the current line in an error after a file has changed, not the one from its first build.
+- Files in directories such as `src` and `src2` are no longer lost when they are named together on the command line.
+- `nebra build` no longer crashes for a package named `@scope/name` or an asset whose target is a directory.
+- Sources in directories named `bin` and `obj` are compiled, unless a .NET project next to them builds into these.
+- A file of the project wins over a module of the same name that a library declares.
+- `version` and `[assets]` of extended files are no longer lost.
+
+#### Packages
+
+- Security: a dependency could delete and replace any directory of the user by the name it gave one of its own dependencies. Names that are paths are refused, links in `nebra_modules` are never followed, and lockfile entries are checked before use.
+- `nebra pm update` leaves the lockfile alone when it fails, and `nebra add` leaves `nebra.toml` alone when the package cannot be installed.
+- `nebra add` and `nebra remove` edit every form of dependency table, keep comments, and no longer join lines in a file without a final line break.
+- `nebra remove` finds a package by what it was added as, such as `@scope/name` or `github:owner/repo`.
+- `file:` dependencies of a dependency start from the directory of that dependency; in a package from git they mean a directory of the same repository.
+- Scripts with quotes and variables reach the shell as they are written.
+- Invalid specifiers in `nebra.toml` are reported with the name of the dependency instead of a crash.
+- Two repositories with the same name in different groups no longer share one clone.
+- Lockfiles no longer hold absolute paths, installing with `--no-dev` keeps the entries of development dependencies, and packages changed by their install scripts can be installed again.
+- `nebra create` says that a local template does not exist instead of asking the registry, leaves no empty directory behind when it fails, and a `setup.neb` can import modules next to it.
+- `nebra init` adds `out/` to a `.gitignore` that contains a similar name.
+- `nebra publish` and the other registry commands report a missing network instead of crashing.
+
+#### REPL, documentation and other commands
+
+- The REPL waits for the end of every construct: `for` and `while` loops, classes with constructors and methods, long strings and comments used to run too early or never. `:reset` drops an unfinished input.
+- Classes, enums, interfaces, extensions and `declare` statements last between the inputs of the REPL, with their types. `import` and `:load` work there with the modules and packages of the project.
+- The REPL shows every value of an expression, prints text outside of ASCII, and names the input and its line in errors.
+- Doc comments keep their Markdown, in the editor, in `.d.neb` files and in the pages of `nebra docs`, whose HTML renders it. Lists, code fences and paragraphs used to be joined into one line.
+- `@param a The first` describes `a` instead of giving it the type `The`; the declared type is shown. `@throws`, `@field`, `@generic T text` and unknown tags are no longer dropped, and the text of a tag may go on in the next line.
+- `nebra docs` shows class and interface members with their real return types, type parameters and modifiers, lists `export extend` blocks, and documents types-only packages.
+- `nebra docs` fails with exit code 1 for a project with errors or without sources, and for unknown arguments. It used to write incomplete pages.
+- `generate_docs = true` works: `nebra build` writes the pages to `docs/` in the output directory.
+- A binary of `nebra compile` finds every module `nebra run` finds: directories with an `init.neb`, scoped packages, names with dots, relative imports, and modules whose names end alike, which used to be mixed up.
+- `nebra compile` works on Linux distributions that ship their own .NET, creates the directory of `--out`, and always removes its temporary files.
+- In a binary, `arg` is there without arguments too and takes any text, and errors name the `.neb` file and line.
+- `nebra compile --aot` makes working binaries. The native Lua library is written next to them.
+- `nebra migrate` leaves your own names such as `sensor.lux` or `FLUX_LIMIT` alone, keeps the bytes of files that are not UTF-8, does not follow symbolic links, and checks for conflicts before it changes anything.
+- `nebra <command> --help` and `nebra help <command>` show the arguments and flags of a command instead of running it, and `nebra --version` works.
+- Commands that take no arguments refuse them. `nebra init my-app` used to ignore the name.
+- `nebra use` only accepts a build of Nebra, and a selected build that can no longer be started gives a message instead of a crash.
+- `nebra upgrade` refuses unknown arguments, verifies the checksum of the download, and no longer replaces the `dotnet` program when Nebra was started from its sources.
+- `nebra version` and `nebra help` look for a new release at most once a day, and never when their output is redirected.
+
+#### Editor
+
+- Rename changes every place the name is written at, in all files: behind `await`, in `catch (name)`, in default values, casts, `is`, `extend` blocks and `match` arms, in imports with `as`, and in every overload. It covers fields, methods, accessors, enum members, extension methods, type parameters and labels, together with their overrides, the interfaces they implement and the tables written for them. See [Rename](getting-started/editor-setup.md#rename).
+- A rename that would break the program is refused with the reason: a keyword or an invalid name, a name that is taken, a name that belongs to a package or the standard library, or a field that is also read from an `any`.
+- Find references lists the uses of members, and the uses of an import under another name.
+- Hover and go to definition work in `extend` blocks, behind `await`, on the names of a `catch` and of an import with `as`. `super:method()` goes to the method of the parent, `self` to its class.
+- A mistake inside of a chain of members or calls, such as `jit.opt.start("x")`, is reported once instead of three times, and long chains of calls with `.` no longer take the compiler seconds or minutes.
+- Diagnostics in the editor show the code the command line prints, such as `E2001`, and its help and notes.
+- Completion offers the members after `self.` and `super:` on a line of their own, and after a call, an index, a `new` or parentheses, and those of a module imported with `* as`. In a method it offers the parameters and variables of the method on an empty line too. An unfinished line elsewhere in the file does not get in the way.
+- Completion offers what can be used at that place: static members after the name of a class and the others after an instance, methods after `:`, private and protected members only inside of the class. Nothing is offered in comments and strings.
+- Signature help stays open behind a comma and without the closing parenthesis, over several lines and in arguments with strings. It lists every overload, with the one that fits the arguments selected.
+- A character such as an emoji in the code is reported with its place instead of `Preparsing did not return a valid HIR file`.
+- Every request of the editor is answered while the code is broken: an unfinished statement no longer hides the rest of the file, very long expressions and deep nesting no longer end the language server, and when the compiler itself fails the editor goes on with the last version it could read.
+- Parameter hints name the parameters of the overload that is called, and none is shown for an argument that is not written yet.
+- "Compile this file" writes the Lua of the file and of the modules it imports, as `nebra build <file>` does, and says where. Before, it reported success and wrote nothing.
+- Mistakes in `nebra.toml` and in the files it `extends` are shown in the editor, and the last configuration that worked stays in use. Before, the editor went on with the defaults without a word. A changed file that `nebra.toml` extends is noticed.
+- The error about an invalid `target` in `nebra.toml` names the line and column.
+- The language server ends when the editor closes its input or is gone, so a crashed editor no longer leaves a server running. Requests after `shutdown` are refused, and `exit` without `shutdown` ends with exit code 1.
+- Completion offers exactly the names the compiler finds at the cursor: no local that is declared further down, and the types declared in the blocks around it.
+- "Go to implementation" and the type hierarchy work for generic classes and interfaces.
+- Classes, interfaces and enums declared inside a function are in the outline and found by the symbol search.
+- A source file that cannot be read, such as a broken link, no longer stops the language server from answering for the rest of the project.
+- Renaming works in VS Code, Neovim and Zed: the language server answers the request these editors send before they ask for the new name. Names that come from the standard library, a declaration file or an installed package cannot be renamed.
+- Semantic highlighting no longer shows types, interfaces, type parameters, methods and enum members written without their enum as variables. `get`, `set` and `operator` are keywords, functions called inside of an interpolated string are highlighted as functions, and a comment of several lines keeps its colour.
+- The refactorings "Inline", "Extract to a local variable" and "Extract to a local function" are offered only where the program does the same afterwards. They used to move calls into loops or past each other, to read a variable after it had changed, to lose assignments, `defer` and type parameters, and to write code that did not compile.
+- "Organize imports" keeps every import that is used, such as names that only appear after `is` and `as`, in `extend` or in the types of a function, and leaves code and comments on the same line, quotes and line endings alone. An import nothing of which is used stays as `import "module"` when loading the module does something.
+- The import quick fix and auto-import add the name to an import that is written over several lines without changing its layout, and keep the line endings of the file.
+- "Implement missing members" writes stubs that compile, indented like the class: with variadic parameters and with imports for the types of other modules. It is no longer offered for members a base class already has.
+- The quick fix that turns `.` into `:` works with spaces and comments around the dot.
+- VS Code: every language feature works after each start. Some of them, such as inlay hints, folding, rename or completion, used to be missing, different ones each time.
+- VS Code: the next line is indented after everything that opens a block, such as `local f = function()`, `constructor()`, `get name()`, `try` and `extend string`, and no longer after blocks that end on the same line. `end)`, `})`, `until`, `catch` and `finally` move back on their own. Backticks are closed automatically.
+- VS Code: highlighting follows the language. `\{` in an interpolated string and a string that is not closed yet no longer colour the rest of the file, `==`, `->`, `//`, `??`, `<<`, `>>`, `&`, `|` and `~` are operators of their own, methods in `obj:method()` are no types, and `get`, `set`, labels and attributes such as `<const>` are highlighted.
+- VS Code: the command palette shows `Nebra: Compile this file` without repeating `Nebra:`.
+- The editor completes the names a declared module passes on.
+- Two builds at the same time in one process, such as in the editor, no longer fail now and then while an annotation runs.
+
 ## 0.5.25 (2026-12-30)
 
 ### Breaking
