@@ -30,6 +30,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Exporting values from a file that ends in a `return` of its own is an error (E3007); the exports were lost silently. Drop the `return`, or return a table with everything and drop `export`.
 - A default import of a declared module (`import lib from "lib"`) knows the types of the declared members, so wrong arguments and values are errors. Names the declaration lacks are still not reported.
 - `strip_unused` (on by default) really leaves out unused local functions and variables at the top level of a file. They stay when code of the project or of a package it uses as sources uses `reflect`, and when they have an annotation. Set `strip_unused = false` if a package that comes as Lua only looks them up by reflection.
+- An import with an empty path, such as `import { a } from ""`, is an error (E3001). It was accepted and loaded the `init` module of the source directory or failed at runtime. Write the name of the module, such as `"init"`.
 
 #### Functions and statements
 
@@ -202,6 +203,10 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The build warns when the `runtime_global` of a package is never set, because there is no `init.neb` or it exports no value.
 - `nebra install` warns when the types of a package are declared for a module of another name than the one it is installed under, as such an import compiles and fails when the program runs.
 - Output has colors only on a terminal, and none when `NO_COLOR` is set. That holds for the global `console` and for `nebra test` as well.
+- Completion offers the names and types of a `declare module` for import, modules below the name of a package included, and "Import ... from ..." is offered as a quick fix for them.
+- Completion offers names inside of `import { }`, `import type { }` and `export { } from` over several lines, for packages, re-exports and `nebra:test`, and the paths of modules inside of the quotes. "Go to definition" on the path of an import opens the module.
+- The call hierarchy knows constructors, `super(...)`, getters, setters and the methods of interfaces. It has one entry for each overload, and calls through an interface or a base class count for the methods that implement or override it.
+- Renaming a parameter, a type parameter, a field or a type changes its name in the `@param`, `@return`, `@field` and `@generic` lines of doc comments.
 
 ### Changed
 
@@ -243,6 +248,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The `init` module of a directory in a package is loaded once, whether the import ends in `/init` or not, and it is found in a generated declaration both ways. With an `import_extension` its path names the file, such as `lib/sub/init.lua`, for `import_path = "package"` and `"relative"` as well.
 - An `import_statement` that is no plain call, such as `MODULES[%s]`, gives valid Lua for imports without a name.
 - `import { x } from "./b"` and `export { x } from "./b"` can stand in one file.
+- The default import of a module that returns an overloaded function takes the arguments of every overload. It was an error (E2004).
+- A call with an argument of type `any` picks the same overload through a named import as in the file of the function.
 
 #### Expressions and statements
 
@@ -518,6 +525,17 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The editor completes the names a declared module passes on.
 - Two builds at the same time in one process, such as in the editor, no longer fail now and then while an annotation runs.
 - Hover, completion and rename tell the name of a class or enum from a value of it.
+- Hover, "Go to definition" and the call hierarchy use the overload a call picks also when the function comes from another file or a declaration: through named imports, `import * as`, default imports, methods, constructors and extensions. A hover on a class or interface shows every overload of its methods.
+- Completion puts the members of an enum first wherever a value of the enum is expected: assigned to a field or `self.color`, compared, passed, returned, as a default, after `??`, in a `match` and in tables, lists and maps.
+- The language server keeps showing errors while a name is not written yet, such as in `function :foo() end`. It lost all of them (EFFFB). A missing name no longer causes further errors besides the one about the syntax.
+- The language server no longer ends when a function or variable is named `self`. "Go to definition" finds a variable of this name, as in `local self = setmetatable({}, Class)`.
+- The language server ends on `exit` at any time, with exit code 1 without a `shutdown` before it. A request before `initialize` is answered with its `id`, and a second `initialize` is refused.
+- Highlighting of a part of a file (`textDocument/semanticTokens/range`) is no longer shifted.
+- The outline stays while a name in the file is missing. A block that ends with a string over several lines can be folded, and errors and symbols that end with one end in the right line. A string that is not closed is marked in its own line only.
+- "Organize imports", "Extract" and "Inline" are not offered while a file has syntax errors. "Organize imports" used to remove names that were used behind the mistake.
+- Names a package exports are not renamed while a file of the package is open.
+- "Implement missing members" is offered with `strict_nil` also when the interface has a field that must not be nil.
+- The quick fixes for a value that may be nil are right at the start of a statement, where `(value!)` called the end of the line above, and on the left side of an assignment, where `?.` is not possible. The fix that turns `.` into `:` drops the receiver of `value.method(value)`. The fix that changes an annotation imports the type and turns `string` into `string?` for `nil`.
 
 ## 0.5.25 (2026-12-30)
 
