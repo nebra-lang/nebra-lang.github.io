@@ -51,6 +51,10 @@ The extension activates on any `.neb` or `.d.neb` file, finds `nebra` on your `P
 The boxes are orange for the client, blue for the server and green for both. Change the colors with
 `nebra.sideClient`, `nebra.sideServer` and `nebra.sideShared` under `workbench.colorCustomizations`.
 
+The side of a declaration is that of its own `@side`, of the declaration around it, or of its file as
+`[sides]` in `nebra.toml` sets it. The hover of a local variable or parameter names a side only when it
+has a `@side` itself.
+
 ### Commands
 
 | Command | What it does |
@@ -149,6 +153,9 @@ The server logs are under `dev: open language server logs`.
 The server runs the same compiler pipeline the CLI does, so its answers match what `nebra build`
 would say.
 
+Files that change outside of the editor are noticed, such as after a checkout or a `nebra install` in the
+terminal.
+
 `nebra build` stops at syntax errors, since what the rest of the file means depends on them. While a
 line is unfinished, the editor shows its syntax error and the messages that were there before it, in the
 file itself and in the files that import it. New ones appear once the file can be read again.
@@ -156,10 +163,10 @@ file itself and in the files that import it. New ones appear once the file can b
 | Feature | Notes |
 |---------|-------|
 | Diagnostics | Errors and warnings as you type, with the same codes and help text the CLI prints |
-| Hover | Inferred type of any expression, resolved signatures with their type parameters, the members of a class or interface, and your `---` doc comments. On a call of an [overloaded function](../language/functions.md#overloading), the overload the call picks |
-| Completion | Scope-aware symbols, class and interface members, and primitive type names inside annotations. Names other files and installed packages export are offered as well and imported when you pick them, those of a [`declare module`](../language/declarations.md#declaring-modules) included, and paths of modules inside of `import`. Where a value of a known type is expected (an annotated local, a default, an argument, an assignment, a `return`, `==`, `??`, a `match` case, or a field or element of a table literal written for a known type), what fits comes first: the members of an expected enum, written as the [shorthand](../language/enums.md#member-shorthand), then the values and functions of that type |
+| Hover | Inferred type of any expression, resolved signatures with their type parameters, the members of a class or interface, the [side](../advanced/sides.md) something runs on, and your `---` doc comments. On a call of an [overloaded function](../language/functions.md#overloading), the overload the call picks |
+| Completion | Scope-aware symbols, class and interface members, and the names of types, the primitive ones included, wherever a type is written. Names other files and installed packages export are offered as well and imported when you pick them, those of a [`declare module`](../language/declarations.md#declaring-modules) included, and paths of modules inside of `import`. Where a value of a known type is expected (an annotated local, a default, an argument, an assignment, a `return`, `==`, `??`, a `match` case, or a field or element of a table literal written for a known type), what fits comes first: the members of an expected enum, written as the [shorthand](../language/enums.md#member-shorthand), then the values and functions of that type |
 | Signature help | Parameter hints while you type a call, including overloads and type parameters |
-| Go to definition | Across files and across packages, including into `.d.neb` declarations. A call leads to the overload it picks, the path of an import to the module |
+| Go to definition | Across files and across packages, including into `.d.neb` declarations. A call leads to the overload it picks, the path of an import to the module, the key of a table literal to the field it fills, and the name of an argument in an [annotation](../advanced/annotations.md) to its parameter |
 | Find references | Every use in the whole workspace, of variables, functions, types and members, also under the name an import gives them. The overloads of a function share one name, so their uses are listed together |
 | Go to type definition | From a value to the class, interface or enum it has as its type |
 | Go to implementation | From an interface, class or method to what implements, extends or overrides it |
@@ -170,7 +177,7 @@ file itself and in the files that import it. New ones appear once the file can b
 | Semantic tokens | Type-aware highlighting that plain regex grammars cannot do |
 | Inlay hints | Inferred types of locals and parameter names of calls |
 | Code lens | Buttons that run a test, a suite or all tests of a file |
-| Call hierarchy | What calls a function and what it calls, with constructors, getters and setters, for the overload under the cursor. Calls through an interface or a base class count for the methods that implement or override it |
+| Call hierarchy | What calls a function and what it calls, with constructors, getters, setters and operators, for the overload under the cursor. Calls through an interface or a base class count for the methods that implement or override it |
 | Type hierarchy | The base types and subtypes of a class or interface |
 | Folding and selection | Fold blocks, and grow the selection from an expression to the block around it |
 | Quick fixes | See [below](#quick-fixes-and-refactorings) |
@@ -217,6 +224,7 @@ says why, for example:
 - the new name is a keyword, or it is taken where the name is used. A global function cannot take the name
   of another global, those of the standard library and of packages included
 - the name belongs to a package, to the standard library or to a `declare`
+- the name is a parameter of an annotation, which its file and the arguments of its uses both name
 - the field is also read from a value of type `any`, or its name is used as a value with `keyof`
 - a table with the field goes into a value of type `any` or `table`, and somewhere such a value is taken
   for a type that has a field of this name, or its keys are read with `pairs`. Give the value a type of

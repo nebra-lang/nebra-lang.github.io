@@ -403,7 +403,7 @@ It takes no arguments of its own and ignores those that editors add, such as `--
 It ends when the editor sends `exit`, closes the input or its process is gone, so a crashed editor
 leaves no server behind.
 
-The server provides diagnostics, hover, go-to-definition, completion, signature help, rename, find-references, document symbols, semantic tokens, and code actions ("Implement interface", "Auto-import", "Compile current file"). It reuses the compiler's `CheckPipeline` (full pipeline minus mangle/codegen) for fast incremental feedback.
+The server provides diagnostics, hover, go-to-definition, completion, signature help, rename, find-references, document symbols, semantic tokens, and code actions (such as "Implement missing members", "Organize imports" and "Compile this file"). It reuses the compiler's `CheckPipeline` (full pipeline minus mangle/codegen) for fast incremental feedback.
 
 ---
 

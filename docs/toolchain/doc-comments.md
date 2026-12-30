@@ -34,7 +34,7 @@ end
 | `-- text`     | Regular comment (ignored by docs)                           |
 | `---- text`   | Four dashes and more: a line between sections (ignored by docs) |
 
-A documentation comment belongs to the declaration directly below it. Only annotations such as `@side(server)` may stand in between; an empty line or any other line detaches the comment.
+A documentation comment belongs to the declaration directly below it. Only annotations such as `@side(server)` may stand in between; an empty line or any other line detaches the comment. Of several declarations in one line only the first one has it, so the members of `enum Level Low High end` have none.
 
 ```nebra
 --- Attached.
