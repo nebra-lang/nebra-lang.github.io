@@ -36,6 +36,12 @@ have it.
 `continue` does not exist in any Lua version. Nebra always lowers it, using `goto` on runtimes that
 have it and a restructured loop on Lua 5.1.
 
+## Limits of Lua
+
+Lua allows 200 local variables in a function, and Lua 5.1 and LuaJIT let a function use 60 variables of the code
+around it. A file that declares or imports more names than that keeps them in a table, so a module can be as large
+as it has to be. A function of your own with more than 200 local variables at once is an error.
+
 ## What polyfilling looks like
 
 Polyfilled features need no different code per target. The compiler rewrites them at codegen time.

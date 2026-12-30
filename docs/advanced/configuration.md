@@ -303,9 +303,12 @@ auto_imports_emit = true       # default true
 
   Modules of packages and those declared with `declare module` always keep
   the path as written.
-- **`strip_unused`** - remove unreferenced locals / functions /
-  imports from the generated Lua. Off for friendlier debug output;
-  default on for smaller bundles.
+- **`strip_unused`** - leave out local functions nothing calls, local
+  variables nothing reads and imported names nothing uses. A variable
+  stays if its value runs code, such as a call, and an import still
+  loads its module. A declaration with an annotation stays, and so do
+  those at the top level of a file when the project uses `reflect`.
+  On by default; turn it off for friendlier debug output.
 - **`libs`** - more directories imports are looked up in, after the
   importing file's directory, `source` and `nebra_modules/`. Their
   modules only give types, they are not copied to the output.

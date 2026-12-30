@@ -21,10 +21,13 @@ local v = Vector2.new(1, 2)
 Compiles to:
 
 ```lua
-local __mod = require("engine/math")
-local Vector2 = __mod.Vector2
-local Rect = __mod.Rect
+local _mod0 = require("engine/math")
+local Vector2 = _mod0.Vector2
+local Rect = _mod0.Rect
 ```
+
+A name the file does not use is left out, see
+[`strip_unused`](../advanced/configuration.md#code---codegen-tweaks). The module is loaded all the same.
 
 ### Aliased Import
 
@@ -124,7 +127,21 @@ This is the same as `export function`.
 
 ```nebra
 export local PI: number = 3.14159
-export local mut counter: number = 0
+```
+
+An importing file gets the value the variable has when the module has run. Assigning the variable later does not
+reach it, so export a function that returns a value that changes:
+
+```nebra
+local count: number = 0
+
+export function increment()
+    count = count + 1
+end
+
+export function getCount(): number
+    return count
+end
 ```
 
 ### Export Enum

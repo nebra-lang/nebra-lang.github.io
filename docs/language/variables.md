@@ -60,6 +60,9 @@ local x <const> = 42
 local file <close> = io.open("data.txt")
 ```
 
+`<const>` and `<close>` are the only attributes, and one `local` statement can hold one `<close>` variable. Both
+work on every target: see [Lua targets](../getting-started/lua-targets.md).
+
 ## Deep Freeze
 
 When `deep_freeze = true` in config, immutable table variables are frozen at runtime:
