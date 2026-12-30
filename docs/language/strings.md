@@ -21,6 +21,8 @@ local d = [==[nested brackets]==]
 The escape sequences are those of Lua 5.4 for every target, `\x41`, `\z` and `\u{41}` included. Any other letter or sign behind a
 backslash is an error (E0008), also for `5.1`, where Lua itself drops the backslash: write `"%."` or `"\\."` instead of `"\."`.
 
+As in Lua, a line of a source file ends with `\n`, `\r\n`, `\r` or `\n\r`, and each of them is a `\n` in a string over several lines. A line break right after the opening bracket is not part of the string.
+
 ## String Interpolation
 
 When `string_interpolation = true` in config, backtick strings support embedded expressions:
