@@ -917,7 +917,7 @@ A value of a type parameter has the extensions of its bound, operators included.
 `get name(): T` adds a read-only property. An extension cannot declare a setter.
 
 What is read from a map by a name the map takes as a key is that key, so a getter for `{ [string]: number }` or
-`table` is never read from a map, and the compiler warns about it (`W4098`). Declare a method instead. Getters
+`table` is never read from a map, and the compiler warns about it (`E4098`). Declare a method instead. Getters
 work on maps with other keys, and `table` getters on lists and objects:
 
 ```nebra

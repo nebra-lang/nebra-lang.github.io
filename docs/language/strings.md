@@ -83,7 +83,7 @@ the left whose class has an `operator +` decides itself, and `..` only takes str
 string on either side `+` adds numbers. That includes two values typed `any`: give one of them the type `string`, or use `..`.
 
 A value that may be a number as well, such as `number | string`, does not count as a string: `+` adds it like Lua does,
-and a warning (`W2051`) says so.
+and a warning (`E2051`) says so.
 
 ```nebra
 local function next(value: number | string)
