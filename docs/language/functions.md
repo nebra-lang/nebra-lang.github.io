@@ -305,7 +305,8 @@ print(show(("a"):gsub("a", "b")))    -- string, the number of replacements is dr
 
 Like in Java or C#, the compiler chooses by the type a value has where it is called. A `Square`
 held in a variable typed `Shape` goes to the `Shape` overload. Only an argument typed `any` is
-matched by its runtime value. The result of such a call has the type that covers the results of all overloads that may take
+matched by its runtime value: where that decides between overloads, the call goes through the dispatcher, which looks at the
+values of all arguments. The result of such a call has the type that covers the results of all overloads that may take
 it, or is `any` without one.
 
 Two overloads with the same parameter types are an error, even if their return types differ,
