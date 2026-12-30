@@ -151,7 +151,7 @@ nebra> greet("world")
 hi world
 ```
 
-The runtime persists across inputs - globals and top-level `function`s survive. Top-level `local`s do not (Lua semantics; use `name = ...` without `local` to get a global).
+The session persists across inputs: globals, `function`s, classes, enums, interfaces and extensions survive. A `local` and an `import` last for one input; use `name = ...` without `local` to get a global. In a project, its modules and packages can be imported.
 
 REPL commands (start with `:`):
 
@@ -160,10 +160,10 @@ REPL commands (start with `:`):
 | `:help`, `:h`    | Show inline help                              |
 | `:quit`, `:q`    | Exit (also `Ctrl+D`)                         |
 | `:clear`         | Clear the screen                              |
-| `:reset`         | Drop all globals (fresh runtime)              |
-| `:load <path>`   | Read a `.neb` file and evaluate it in-session |
+| `:reset`         | Drop everything defined so far, or an unfinished input |
+| `:load <path>`   | Run a `.neb` file in the session              |
 
-Multi-line input is detected automatically - the REPL keeps prompting (`...>`) until brackets and blocks balance. See [REPL](./repl.md) for details.
+Multi-line input is detected automatically - the REPL keeps prompting (`...>`) until every block, bracket and string is closed. See [REPL](./repl.md) for details.
 
 ---
 
