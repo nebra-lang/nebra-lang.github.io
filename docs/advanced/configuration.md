@@ -130,10 +130,12 @@ the preset. This file's `preset` replaces that of an extended file.
 
 ### `minify` (bool, default `false`)
 
-Strip whitespace and comments from the generated Lua. Mainly useful when
-shipping to environments that load source at runtime. Every statement keeps a
-line of its own, which costs nothing compared with a blank, so positions in
-errors and source maps stay exact.
+Strip the whitespace and comments Lua does not need from the generated Lua, on
+every target. Mainly useful when shipping to environments that load source at
+runtime. Every statement keeps a line of its own, which costs nothing compared
+with a blank, so positions in errors and source maps stay exact. Text in strings
+is not touched, and neither are Lua files that [`assets`](#assets-table-optional)
+copies.
 
 ### `generate_docs` (bool, default `false`)
 
@@ -229,13 +231,13 @@ to the project root; values are paths relative to the output root.
 ```
 
 A target that ends in `/` is a directory the file is put into. `nebra build`
-and `nebra compile` fail when an asset does not exist or cannot be read, its target lies outside
-of the output directory, or it would write a file that the build or another
-asset writes too, such as the Lua, the declarations or the pages of
-[`generate_docs`](#generate_docs-bool-default-false). With an output directory that holds more, as `output = "."` does,
-they also fail for an asset that would replace `nebra.toml`, `nebra.lock`, a
-source, an installed package or another asset. A `.neb` file an asset copied
-there is no source of the project.
+and `nebra compile` fail when an asset does not exist or cannot be read, its
+target lies outside of the output directory, or it would write a file that the
+build or another asset writes too, such as the Lua, the declarations or the pages
+of [`generate_docs`](#generate_docs-bool-default-false). With an output directory
+that holds more, as `output = "."` does, they also fail for an asset that would
+replace `nebra.toml`, `nebra.lock`, a source, an installed package or another
+asset. A `.neb` file an asset copied there is no source of the project.
 Directories can share a target as long as their files do not.
 `run`, `test` and `watch` warn about such an asset, leave it out and go on.
 Links in a directory are followed, except those that lead back to a directory
