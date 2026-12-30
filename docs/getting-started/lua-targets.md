@@ -168,13 +168,16 @@ LuaJIT tracks Lua 5.1 semantics with extensions, so it has `goto` and bitwise op
 floor division operator and no integer subtype.
 
 **`5.1`** is the safest choice for maximum compatibility. Many embedded hosts, game engines and
-older frameworks are still on 5.1 or on a 5.1-compatible fork. Everything in Nebra works here, it just
-produces slightly more verbose output for the newer operators.
+older frameworks are still on 5.1 or on a 5.1-compatible fork. Nearly everything in Nebra works here, it just
+produces slightly more verbose output for the newer operators. What does not, such as `goto` or `await` inside of `try`, is an
+error that says so.
 
 **`5.2`** and **`5.3`** are for hosts that pin those specific versions.
 
 If you are compiling a library that other people will consume on unknown runtimes, target `5.1`. The
-output runs everywhere, including on 5.4.
+output runs everywhere, including on 5.4, as long as your code only calls [library functions](#the-standard-library) every
+version has. For unpacking a list, write `table.unpack`: on `5.1`, this becomes whichever of the two names the runtime knows,
+while `unpack` stays as you wrote it.
 
 ## Integer semantics
 
