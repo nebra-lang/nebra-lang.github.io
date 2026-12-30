@@ -324,7 +324,7 @@ The Nebra compiler ships with `.d.neb` declarations for the Lua standard
 library so you get types on `print`, `string.format`, `math.pi`, etc.
 out of the box.
 
-- **`enabled = false`** - suppress the *whole* embedded stdlib.
+- **`enabled = false`** - suppress all declarations of Lua's own library.
   Use this when targeting a sandboxed runtime that doesn't expose any
   standard Lua globals. You'll need to provide your own globals via
   `globals = [...]`.
@@ -334,6 +334,9 @@ out of the box.
       or top-level binding
     - dotted name (`"string.dump"`, `"math.pi"`) - removes a
       single member of a package
+
+  The libraries of the embedded runtime, such as `json`, `fs`, `http` and
+  `console`, can be named as well. `enabled = false` does not remove them.
 
 Useful when your target sandbox forbids specific Lua features (e.g.
 `string.dump`, `io.popen`, `os.execute`).
