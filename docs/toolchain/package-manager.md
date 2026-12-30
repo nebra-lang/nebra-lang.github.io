@@ -39,7 +39,7 @@ nebra-core = ">=1.0.0"
 
 The key is the name the package is installed and imported under: `name` or `@scope/name`, without path separators or a leading dot. Nebra warns when the types of a package are declared for a module of another name, because an import of that name compiles and is not found when the program runs. `[dependencies]` of a package are installed with it, its `[dev_dependencies]` are not. A package names what it expects its user to have in `[peer_dependencies]`; after an install Nebra warns about every peer that is missing or has a version outside of the range.
 
-When several packages ask for the same name, one version is installed for all of them: the one the project itself declares, else the one asked for first. Nebra warns when that version is not in the range of the others; declare the package in your own `nebra.toml` to choose one.
+When several packages ask for the same name, one version is installed for all of them: the one the project itself declares, else the one asked for first. Nebra warns when that version is not in the range of the others, or when they mean another repository, however its address is written; declare the package in your own `nebra.toml` to choose one.
 
 ---
 
