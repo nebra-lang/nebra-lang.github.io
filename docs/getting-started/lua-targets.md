@@ -69,6 +69,10 @@ more variables of the code around it than the target allows (`E4068`): 60 on Lua
 The few helpers and temporary variables Nebra adds count as well. A call whose arguments do not fit into a function
 together with its local variables is an error, too (`E4090`): Lua holds 249 such values at once, and 254 since 5.3.
 
+Lua also reads only about 200 blocks, brackets and operators inside of each other, and code beyond that is an error
+(`E40B0`). A `try` with a `return` in it takes four of these levels, a closure two, and each operand of `..` one. Long chains
+such as `list:map(f):filter(g)` or `a // b // c` may have any length, whatever they become on the target.
+
 ## What polyfilling looks like
 
 Polyfilled features need no different code per target. The compiler rewrites them at codegen time.
