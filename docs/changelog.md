@@ -103,6 +103,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `object["key"] = value` checks a literal value against `operator []=`, which was not looked at.
 - A member of a class cannot have the name of the Lua function that holds an overload of the library class it extends, such as `put__number` (E4079). Rename the member.
 - The Lua names of overloads changed where two of them had the same one, where a member of the program has the name, and where a subclass replaces an overload of a generic base class (`hold__T` instead of `hold__number`). Lua code should call the plain name, which stays.
+- An async function, and an async method that overrides or implements another, has to take exactly the parameters of what it stands for, or `...`. The callback for its result comes behind them, so one with an additional optional parameter got the callback in its place. Leave the parameter out, or declare it in the base class or the function type as well.
 
 #### Declaration files and the standard library
 
@@ -218,6 +219,9 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The released `nebra` starts faster, as its code is compiled ahead of time. A small project builds in about half the time. The download is about 11 MB larger.
 - `minify` strips whitespace and comments only, as documented. It also renamed locals, to names that were longer than the original ones. Set `[mangle] enabled = true` as well for the smallest output.
 - `local before = x++` compiles to `local before = x` and `x = before + 1`, without a temporary variable in between.
+- Assigning a static field through an object, as in `counter.total = 5`, is a warning (`E407A`): the object gets a field of its own and the class keeps its value. Write `Counter.total = 5`.
+- `keyof`, `Partial`, `Required`, `Pick` and `Omit` leave out the `local` and `protected` fields of a class. An object of the class did not fit such a type, and the fields could be read through it.
+- The type of `...` counts when a method overrides or implements another: `log(...: string)` does not replace `log(...: number)`.
 
 ### Fixed
 
@@ -250,6 +254,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `import { x } from "./b"` and `export { x } from "./b"` can stand in one file.
 - The default import of a module that returns an overloaded function takes the arguments of every overload. It was an error (E2004).
 - A call with an argument of type `any` picks the same overload through a named import as in the file of the function.
+- A re-export of a name that the file also imports and does not use is no longer `nil`.
 
 #### Expressions and statements
 
@@ -294,6 +299,9 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `call()!` with `strict_nil` takes `nil` away from the first result of a call with several, such as `string.find(...)!`, and gives one value.
 - A key computed by an operator of a class is not shifted by `index_base` when it is no number: `names[point * 2]`.
 - `text["len"]` finds the methods of a string like `text.len`, with an error for an unknown name, and assigning a getter of an extension is an error instead of invalid Lua.
+- Uses of a function, class or variable before its definition are found through constructors, methods, field defaults, operators and accessors as well (`E403A`). A function that is only stored or passed on is no longer reported.
+- `load() as (number, string)` keeps both values. It was cut to the first.
+- `for value in collection` calls `iterator()` for nullable types, unions, type parameters and tables with such a function too. It failed at runtime.
 
 #### Types
 
@@ -340,6 +348,10 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Comparisons are reported as never true (W2030, E2030) only when they are: two literals, enums and values that may both be `nil` are told apart. ([Literal types](language/types.md#literal-types))
 - An enum with a value such as `-0` or the smallest integer keeps it; the generated code held `nil`.
 - An operator beside an operand of unknown type has a known result only if every operator that could be meant agrees, and is `any` otherwise (false E2012).
+- A class naming itself in the type arguments of what it implements or extends, such as `class Money implements Comparable<Money>`, no longer makes the compiler run without end when the project checks for an instantiation like `value is Box<number>`.
+- With `strict_nil`, a check such as `if name ~= nil` after `name = nil` and a call that may set it again gives the declared type back.
+- A type parameter that no argument tells is `any`, and one that gets its value from `...` or from the results of a call has the type of that value. The result kept the open type `T`, which led to errors at each use.
+- A table with list elements next to named fields fits a type with these fields: `local options: { size: number } = { 1, 2, size = 3 }`.
 
 #### Classes, interfaces and annotations
 
@@ -387,6 +399,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Overloads for a class of a package installed with its sources find its objects when the project has a class of the same name, or imports only one of two such classes of the package.
 - The error of an operator no overload fits names it as `operator ()` instead of `__op_call`.
 - Default methods of interfaces have names of their own among the exports of a module. `A.b_c` beside `A_b.c`, a method `m_2` beside two overloads of `m`, or an export with such a name overwrote one another.
+- An `override` with further optional parameters replaces the method completely. The one of the base class stayed as an overload and was called with fewer arguments.
+- The default methods of an interface keep the imports, variables and `index_base` of their own file when a class in another file takes them over, and the source map no longer gives them lines of the wrong file.
 
 #### Declaration files and the standard library
 

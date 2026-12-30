@@ -96,7 +96,7 @@ An async function taking `...` cannot be given such a function, because it is on
 
 ## Async Functions as Values
 
-An async function can be passed wherever a callback without a result is expected, for example as an event handler. To await a function you get as a value, give it a type with a callback at the end:
+An async function can be passed wherever a callback without a result is expected, for example as an event handler. Where another async function is expected, it has to take the same number of parameters or `...`, because the caller passes the callback right behind its arguments. To await a function you get as a value, give it a type with a callback at the end:
 
 ```nebra
 async function twice(task: (number, (number) -> nil) -> nil): number
