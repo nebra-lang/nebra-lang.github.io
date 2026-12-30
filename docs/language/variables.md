@@ -37,7 +37,8 @@ declared any number of times. Locals and functions may take the name of a built-
 which then means the new one. Classes, enums and interfaces cannot.
 
 Classes, enums and interfaces can be declared in blocks and functions as well and are known there
-only. `import`, `export` and `extend` belong at the top level of a file.
+only. The same goes for [what an `import` brings in](modules.md#import-inside-of-a-function). `export`
+and `extend` belong at the top level of a file.
 
 ## Mutability
 

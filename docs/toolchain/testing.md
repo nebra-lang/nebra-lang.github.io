@@ -113,8 +113,8 @@ quiet = false
 ```
 src/
 ├-- main.neb                ← regular source
-├-- math.neb                ← regular source
-└-- math_test.neb           ← test (suffix match)
+├-- geometry.neb            ← regular source
+└-- geometry_test.neb       ← test (suffix match)
 tests/
 ├-- integration_test.neb    ← test (in tests/ dir)
 └-- api/v2_test.neb         ← test (recursive in tests/)
@@ -122,7 +122,7 @@ tests/
 
 `.d.neb` files are always excluded.
 
-A test imports the modules of the project by the names the project itself uses: `import { add } from "math"` finds `src/math.neb`, from `tests/` as well as from a test next to it. `import { add } from "../src/math"` works too and gives the same module.
+A test imports the modules of the project by the names the project itself uses: `import { area } from "geometry"` finds `src/geometry.neb`, from `tests/` as well as from a test next to it. `import { area } from "../src/geometry"` works too and gives the same module. The names of Lua's own libraries, such as `math`, [cannot be used for modules](../language/modules.md#names-of-lua-libraries); as the tests run in Lua 5.4, that includes `utf8` for every target.
 
 ---
 

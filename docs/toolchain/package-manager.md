@@ -189,6 +189,8 @@ After install, the compiler reads `nebra_modules/`:
 
 A dependency is not compiled with your project: the `.neb` sources of a package only provide types, and the package has to ship the Lua it was built to. The compiler warns when a value is imported from a package that has no `.lua` file for the module.
 
+The sources of a package are read the way its author wrote them. Its own `nebra.toml`, or the defaults when it has none, decides about `target`, `[rules]` and everything in `[code]`, such as `string_interpolation`, `concat_operator` and `index_base`; the settings of your project do not apply to them. What the compiler would find fault with inside of a package is not reported, since only its author can change it. Two things are, because the package cannot give its types without them: a syntax error, and an import of a module or name that does not exist.
+
 A pure-Lua package can ship without any Nebra source - just a `.lua` entry point and an `.d.neb` next to it (the [`examples/lua-math/`](https://github.com/nebra-lang/nebra/tree/master/examples/lua-math) example shows the pattern).
 
 ---

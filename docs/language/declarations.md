@@ -280,14 +280,15 @@ end
 ```
 
 - Types that are not written in the source, such as the result of `levelUp`, are filled in with what the compiler inferred.
-- Types an export uses without exporting them are written along as `local`.
+- Types an export uses without exporting them are written along as `local`, also those another package keeps to itself. They stay the types of that package, so its functions take such a value.
+- A module that ends in a [`return` of its own](./modules.md#module-return) is marked with `@compiled(returns = "...")`, which names the member that describes the value. A default import has the type of that member, and it cannot be imported by name.
 - What an export needs from the declaration files of the project, such as the type of a host object, is written along too.
 - Private members of a class are listed by name only, so a subclass elsewhere cannot use their names by accident.
 - Documentation comments, annotations such as `@side`, enum values, default parameters and default methods are kept.
 
-A project that installs the package gets the same types and the same errors from this file as from the sources. When a package ships both, its sources are used.
+A project that installs the package gets the same types and the same errors from this file as from the sources, except that a [default import](./modules.md#namespace-import) of a declared module does not report names the module lacks. When a package ships both, its sources are used.
 
-`@compiled` is written by the generator only. It marks a type whose Lua code Nebra compiled, and names the module it is [reflected](../advanced/reflection.md) under or the export that holds a default method. Leave it out of declarations written by hand.
+`@compiled` is written by the generator only. It marks a type whose Lua code Nebra compiled, and names the module it is [reflected](../advanced/reflection.md) under, the export that holds a default method or the module a type is originally from. Leave it out of declarations written by hand.
 
 ## Loading Global Declarations
 

@@ -56,7 +56,8 @@ library calls the codegen pass is allowed to use (e.g. integer division
 Entry-point Nebra file for `nebra run` / `nebra compile`, relative to
 `source`: `"main.neb"` stands for `src/main.neb`. When omitted, `nebra run`
 starts `main`, `index` or `init`, whichever it finds first, or the only file
-of the project; `nebra compile` starts `main` or `index`.
+of the project; `nebra compile` starts `main` or `index`. `nebra build` warns
+about an entry that does not exist.
 
 ### `output` (string, default `"out"`)
 
@@ -188,11 +189,13 @@ The global this package is reachable as at runtime, for runtimes where one packa
 import { Model, Collection } from "nanos-orm"   -- local _mod0 = NanosORM or error(...)
 ```
 
+The value is a name, or names joined by dots such as `"MyStudio.Orm"`, whose tables are created when they are missing. The build warns when the package has no `init.neb` in its source directory or when that exports no value, as the global would never be set.
+
 Values can only be imported from the package itself, since the global holds its root module; `import type` still reaches any module of the package. See [Packages loaded through a global](../language/modules.md#packages-loaded-through-a-global).
 
 ### `runtime_export` (string, default `"_G[%name] = %value"`)
 
-How the root module sets `runtime_global`. `%name` stands for the quoted global name and `%value` for the exports. nanos world packages use `"Package.Export(%name, %value)"`.
+How the root module sets `runtime_global`. `%name` stands for the quoted global name and `%value`, which has to be there, for the exports. nanos world packages use `"Package.Export(%name, %value)"`.
 
 ### `assets` (table, optional)
 
@@ -208,8 +211,10 @@ to the project root; values are paths relative to the output root.
 ```
 
 A target that ends in `/` is a directory the file is put into. `nebra build`
-fails when an asset does not exist or its target lies outside of the output
-directory; `run`, `test` and `watch` warn about it and go on.
+fails when an asset does not exist, its target lies outside of the output
+directory, or it would write a file that the build or another asset writes
+too. Directories can share a target as long as their files do not. `run`,
+`test` and `watch` warn about such an asset, leave it out and go on.
 
 ## Dependencies
 
@@ -259,7 +264,7 @@ auto_imports_emit = true       # default true
 - **`index_base`** - what `array[0]` translates to. `0` rewrites
   every index expression to `array[expr + 1]` at codegen time so Nebra looks
   zero-indexed while the emitted Lua stays valid. Set to `1` if you want
-  Nebra to inherit Lua's quirky one-based indexing.
+  Nebra to inherit Lua's quirky one-based indexing. Other values are errors.
 - **`concat_operator`** - symbol that becomes the string-concat
   operator in addition to `..`. The default `"+"` lets you write
   `"hello " + name` like JavaScript. One of `+`, `-`, `*`, `/`, `//`,
@@ -277,7 +282,9 @@ auto_imports_emit = true       # default true
 - **`import_statement`** - pattern emitted for every Nebra `import`.
   `%s` is replaced with the **quoted** module path string. Override to
   integrate with a custom module loader (e.g. `"__require(%s)"` or
-  `'Package.Require(%s)'`). A statement beginning with `require` gets a
+  `'Package.Require(%s)'`). It can be any expression that gives the
+  module: one that is no plain call, such as `'MODULES[%s]'`, is stored
+  in a local first. A statement beginning with `require` gets a
   warning for a module with a dot in its path, as Lua reads the dot as a
   directory separator and does not find it.
 - **`import_extension`** - suffix appended to every import path
@@ -285,6 +292,8 @@ auto_imports_emit = true       # default true
   trailing `.neb` from the source path first - that extension is never
   meaningful in the lowered Lua. Set this to `".lua"` for runtimes whose
   loader requires it (e.g. nanos-world: `Package.Require("Foo.lua")`).
+  The path of an `init.neb` ends in `init` then, as in
+  `lib/sub/init.lua`, since it has to name the file.
   Default empty.
 - **`import_path`** - how imports of the project's own modules are
   written.
@@ -306,20 +315,34 @@ auto_imports_emit = true       # default true
 - **`strip_unused`** - leave out local functions nothing calls, local
   variables nothing reads and imported names nothing uses. A variable
   stays if its value runs code, such as a call, and an import still
-  loads its module. A declaration with an annotation stays, and so do
-  those at the top level of a file when the project uses `reflect`.
+  loads its module. A declaration with an annotation stays. So do those
+  at the top level of a file when code of the project, or of a package it
+  uses as sources, can find them with [`reflect`](./reflection.md), which it
+  does with [`mode = "all"`](#reflection---runtime-type-metadata). A package
+  that comes as Lua with declarations is not looked at.
   On by default; turn it off for friendlier debug output.
 - **`libs`** - more directories imports are looked up in, after the
   importing file's directory, `source` and `nebra_modules/`. Their
   modules only give types, they are not copied to the output.
 - **`auto_imports`** - modules every file imports without writing it,
-  such as `["Shared/Index"]`. Each is a namespace import named after
-  the last part of its path, or the part before when the last one is
-  `Index`: here `Shared`. The files named here do not import
-  themselves.
+  such as `["Shared/Index", "util/Log"]`. Each is a namespace import
+  named after the last part of its path, or the part before when the
+  last one is `Index` or `init`: here `Shared` and `Log`.
+  - The paths start at the source directory, so a name means the same
+    module in every file, whatever lies next to that file.
+  - A file that declares the name itself, or imports something under
+    it, keeps its own.
+  - The modules named here do not import each other this way, and
+    neither do the modules they load through their own imports, since
+    these would load each other in a circle. Write the import there; one
+    [inside of a function](../language/modules.md#import-inside-of-a-function)
+    may even name a module of this list.
+  - A module that does not exist is an error, and so are two modules
+    with the same name.
 - **`auto_imports_emit`** - set to `false` when the host loads those
-  modules itself. The names are known to the compiler then, but no
-  import is written to the Lua.
+  modules itself. The names are known to the compiler then, in the
+  modules named above and those they need as well, but no import is
+  written to the Lua.
 
 ## `[mangle]` - symbol name mangling
 

@@ -65,8 +65,11 @@ local area: Rect = new Rect(1, 2)
 local other = utils.Rect.new(3, 4)      -- a Rect as well
 ```
 
-A module that is only [declared](./declarations.md) has its types in named imports. Imported as a whole, it
-is untyped.
+A module that is only [declared](./declarations.md) has its types in every kind of import. There is one
+difference: `import utils from "lib/utils"` reports no name the declaration lacks, and `utils` itself has no
+type, because a declaration written by hand does not say whether the module returns a table of its members or
+something with more to it, such as a function. `import * as utils` takes the declaration at its word and
+reports such a name.
 
 ### Side-Effect Import
 
@@ -118,6 +121,36 @@ end
 ```
 
 Using a type-imported name as a value, as in `new House()`, is an error; import it without `type` there.
+
+### Import Inside of a Function
+
+Every form of import can also stand in a function or another block. Its names are known there only, and
+so are the `extend` blocks of the module. In a function the module is loaded when the function runs, so
+two modules may use each other this way:
+
+```nebra
+-- shop.neb
+export function price(item: string): number
+    return 5
+end
+
+export function describe(item: string): string
+    import { label } from "./labels"
+    return label(item)
+end
+```
+
+```nebra
+-- labels.neb
+import { price } from "./shop"
+
+export function label(item: string): string
+    return item .. " for " .. price(item)
+end
+```
+
+An import in a block at the top level, such as in an `if`, runs while the file is loaded, like one outside
+of it.
 
 ## Exporting
 
@@ -204,6 +237,10 @@ export { Model, Collection } from "./orm/Model"
 export { Uuid as Id } from "./types/Uuid"
 ```
 
+The file can use the names too, `Model`, `Collection` and `Id` here, as if it had imported them. An `import`
+of the same name from the same module may stand beside the re-export; both mean the same thing. Anything else
+declared under such a name is an error.
+
 ## Module Return
 
 Exports compile to a return table at the end of the file:
@@ -218,6 +255,26 @@ return {
     calculate = calculate
 }
 ```
+
+A module can also end in a `return` of its own, as in Lua, and give importers a single value that way:
+
+```nebra title="entities/player.neb"
+class Player
+    name: string = "unnamed"
+end
+
+return Player
+```
+
+```nebra
+import Player from "entities/player"
+
+print(new Player().name)
+```
+
+The value takes the place of the table, so a file cannot do both: exporting a function, class, enum or
+variable from a file that ends in `return` is an error (`E3007`). Types exist without the table, so
+`export interface` and other exports of interfaces and contracts are fine there, for `import type`.
 
 ## Packages loaded through a global
 
@@ -266,6 +323,22 @@ import { log } from "../util/log"    -- require("util/log")
 import { trim } from "nebra-strings" -- require("nebra-strings")
 ```
 
+The `init.neb` of a directory in a package is the module of that directory, so `"nebra-strings/case"` and `"nebra-strings/case/init"` are the same one and load it once.
+
 The options [`import_statement`, `import_extension` and `import_path`](../advanced/configuration.md#code---codegen-tweaks) adapt this to hosts with a loader of their own.
+
+### Names of Lua Libraries
+
+`require` first looks for a module that is loaded already, and Lua's own libraries always are. `require("math")` therefore returns the library `math`, never a `src/math.neb`. Importing a value from such a file is an error (`E3005`); rename the file or move it into a directory:
+
+```nebra
+import { add } from "math"          -- error: require("math") returns the library of Lua
+import { add } from "util/math"     -- fine, require("util/math")
+import type { Shape } from "math"   -- fine, nothing is loaded
+```
+
+It concerns `_G`, `coroutine`, `debug`, `io`, `math`, `os`, `package`, `string` and `table`, as well as `bit32` (5.2 and 5.3), `utf8` (5.3 and 5.4) and `bit`, `ffi` and `jit` (LuaJIT). `nebra run` and `nebra test` run the code in Lua 5.4 and report `utf8` for every target. A package cannot have one of these names either, unless it is loaded through a [global](#packages-loaded-through-a-global). Hosts with a loader of their own, which an `import_statement` other than `require(%s)` stands for, are not affected.
+
+### Files Outside of the Source Directory
 
 A file outside of the source directory is not part of the build, so importing a value from it is an error. `import type` works, and so do the directories in `[code] libs`, whose modules the host has to provide.
