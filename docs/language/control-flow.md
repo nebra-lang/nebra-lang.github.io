@@ -198,4 +198,8 @@ if not ok then
 end
 ```
 
+A `goto` reaches the labels of its own block and of the blocks around it in the same function. It
+cannot jump into the scope of a local, so a local declared between the two is an error unless
+nothing follows the label in its block.
+
 Available on Lua 5.2+ and LuaJIT targets. Lua 5.1 has no `goto`, so using it there is an error.

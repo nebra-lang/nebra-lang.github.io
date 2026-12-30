@@ -93,13 +93,15 @@ path from the source directory, without the extension - the same path you import
 A `Weapon` class in `src/main.neb` is `main::Weapon`, a `MainHUD` in
 `src/Client/Index.neb` is `Client/Index::MainHUD`, so the same name in two files never
 collides. A type from a dependency is named the way that dependency's own build names it:
-by its path from the dependency's source directory, which is also the module name its
-generated declarations carry. Ids are stable across files and builds: a cross-module
+by its path from the dependency's source directory, without the name of the package. A
+`Player` in `src/model/player.neb` of the package `shop` is imported from
+`shop/model/player` and reflected as `model/player::Player`. Ids are stable across files and builds: a cross-module
 reference and the definition itself always produce the same id, so `reflect.get(id)`
 resolves a type no matter which file asked for it.
 
 The editor completes ids inside `reflect.get("...")`, `reflect.ref("...")` and
-`reflect.implementorsOf("...")`, and the compiler warns about an id that names nothing.
+`reflect.implementorsOf("...")`, and the compiler warns about an id that names nothing. Ids in
+the modules of a dependency are not checked, since its own build decides what it records.
 
 ---
 

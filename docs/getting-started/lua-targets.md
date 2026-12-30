@@ -8,7 +8,8 @@ description: "Which Lua dialect the compiler emits, what each version supports n
 
 One Nebra codebase can compile for five different Lua runtimes. You pick the target once in
 `nebra.toml` and the compiler adapts its output, emitting native syntax where the runtime has it and a
-polyfill where it does not. The few features it cannot rebuild are an error on that target.
+polyfill where it does not. The few features it cannot rebuild are an error on that target. The functions of the
+[standard library](#the-standard-library) are not among them.
 
 ```toml title="nebra.toml"
 target = "5.4"   # 5.1, 5.2, 5.3, 5.4, jit
@@ -76,6 +77,35 @@ for _, v in ipairs(items) do
   until true
 end
 ```
+
+## The standard library
+
+Nebra does not replace functions of the standard library, and it does not check them against the target: the same declarations are used for all of them. Calling a function your runtime does not have compiles, and fails when the program runs. This lets you pick one at runtime:
+
+```nebra
+local values = { (table.unpack or unpack)(list) }
+```
+
+The documentation your editor shows for a function names the versions that have it. These are the ones that differ:
+
+| Functions | Lua 5.1 | Lua 5.2 | Lua 5.3 | Lua 5.4 | LuaJIT |
+|-----------|---------|---------|---------|---------|--------|
+| `unpack`, `loadstring`, `table.maxn`, `package.loaders`, `package.seeall` | yes | compat | no | no | yes |
+| `getfenv`, `setfenv`, `table.getn`, `table.foreach`, `table.foreachi`, `newproxy`, `gcinfo` | yes | no | no | no | yes |
+| `math.mod`, `string.gfind` | yes | no | no | no | no |
+| `math.log10` | yes | compat | compat | compat | yes |
+| `math.pow`, `math.atan2`, `math.cosh`, `math.sinh`, `math.tanh`, `math.frexp`, `math.ldexp` | yes | yes | compat | compat | yes |
+| `table.unpack`, `table.pack`, `rawlen`, `_ENV`, `package.searchers`, `debug.getuservalue`, `debug.setuservalue` | no | yes | yes | yes | no |
+| `package.searchpath`, `debug.upvalueid`, `debug.upvaluejoin` | no | yes | yes | yes | yes |
+| `table.move`, `coroutine.isyieldable` | no | no | yes | yes | yes |
+| `utf8`, `string.pack`, `string.unpack`, `string.packsize`, `math.type`, `math.tointeger`, `math.ult`, `math.maxinteger`, `math.mininteger` | no | no | yes | yes | no |
+| `warn`, `coroutine.close`, `debug.setcstacklimit` | no | no | no | yes | no |
+| `bit32` | no | yes | compat | no | no |
+| `bit`, `jit`, `ffi` (after `ffi = require("ffi")`) | no | no | no | no | yes |
+
+"compat" means that the function is there when Lua was built with its compatibility options, as its makefile does. The Lua 5.4 inside of `nebra run`, `nebra test` and `nebra compile` is built without them.
+
+To have the compiler report functions your runtime lacks, name them in [`[stdlib] disabled`](../advanced/configuration.md#stdlib---embedded-lua-declarations).
 
 ## Choosing a target
 

@@ -14,8 +14,8 @@ command that needs project context (`build`, `run`, `test`, `install`,
 `docs`, `compile`).
 
 The CLI walks the current directory and its ancestors looking for `nebra.toml`
-- you can run a Nebra command from anywhere inside the project tree. A
-minimal config:
+- you can run a Nebra command from anywhere inside the project tree. Paths in
+the file are relative to its directory. A minimal config:
 
 ```toml
 name = "my-project"
@@ -24,6 +24,10 @@ target = "5.4"
 ```
 
 Everything else is optional. Defaults below.
+
+A key or section Nebra does not know is ignored with a warning that names its line and, when it
+looks like a typing mistake, the key that was probably meant. A value that makes no sense, such as
+`preset = "striict"` or an unknown name in `[sides]`, is an error that stops the build.
 
 ## Top-level keys
 
@@ -59,7 +63,8 @@ of the project; `nebra compile` starts `main` or `index`.
 Directory the transpiled Lua files are written to (relative to the project
 root). `nebra build` removes what earlier builds left here unless `--no-clean`
 is passed. Files written since the build started, such as by a pre-build
-script, stay. A directory that is not one of its own is left alone with a
+script, stay, and so do hidden entries, such as the `.git` of an output
+directory that is a checkout of its own. A directory that is not one of its own is left alone with a
 warning: the project root, one outside the project, one containing the source
 directory, `nebra.toml` or installed packages, and a symbolic link.
 
@@ -70,18 +75,31 @@ relative to this directory.
 
 ### `extends` (list of string, optional)
 
-Other `nebra.toml` files (relative paths) whose settings are loaded as a
-baseline before this file's keys override them. Useful for sharing a base
-config across multiple projects in a monorepo:
+Other `nebra.toml` files whose settings are the baseline for this one. Paths
+are relative to the file that lists them. Useful for sharing a base config
+across multiple projects in a monorepo:
 
 ```toml
 extends = ["../shared/nebra.base.toml"]
 ```
 
-`extends` chains transitively; a recursion limit of 10 levels guards
-against cycles. Lists merge by appending, dictionaries by `TryAdd` (so the
-extending file always wins on key conflict for scalar / section values, but
-list keys accumulate).
+- **Single values** come from this file when it sets them, even when it sets
+  them to their default. Otherwise the first file in the list that sets them
+  wins, together with the files it extends itself. This goes for the keys in
+  sections as well.
+- **Lists** such as `globals`, `code.auto_imports` or the commands in
+  `[scripts]` are joined: those of the extended files first, then the own ones.
+- **Tables** such as `[sides]`, `[assets]` and the dependencies are joined by
+  entry. This file wins where both have the same one.
+- **Relative paths** in `globals`, `annotations`, `[assets]`, `code.libs` and
+  `file:` dependencies of an extended file mean the project's own files. When
+  the project has none at that path, they mean the files next to the extended
+  file, so a shared config can bring its own declarations. `source`, `output`
+  and `entry` always belong to the project.
+
+A file that is missing or cannot be read, and files that extend each other in
+a circle, are errors that stop the build. A file reached on several ways counts
+once.
 
 ### `preset` (string, optional)
 
@@ -94,25 +112,29 @@ Loads a named rule preset on top of `extends`. Built-in presets:
 - `"relaxed"` - the default. Plain Lua plus types - no
   rule-level enforcement.
 
-Settings from the preset can be overridden by anything in your own file
-(or in `extends`).
+A rule that is set in `[rules]`, in this file or in one it extends, wins over
+the preset. This file's `preset` replaces that of an extended file.
 
 ### `minify` (bool, default `false`)
 
 Strip whitespace and comments from the generated Lua. Mainly useful when
-shipping to environments that load source at runtime.
+shipping to environments that load source at runtime. Every statement keeps a
+line of its own, which costs nothing compared with a blank, so positions in
+errors and source maps stay exact.
 
 ### `generate_docs` (bool, default `false`)
 
-When `true`, `nebra build` also runs the same emission step as `nebra docs`,
-producing a doc site next to the generated Lua. See
+When `true`, `nebra build` also writes what `nebra docs` does, as Markdown and
+HTML, to `docs/` in the output directory. See
 [Doc Comments](../toolchain/doc-comments.md) and [CLI Reference](../toolchain/cli.md).
 
 ### `generate_declarations` (bool, default `true`)
 
-When `true`, `nebra build` also emits `.d.neb` declaration files alongside
-each compiled module so downstream consumers can type-check against this
-project without re-reading the source.
+When `true`, `nebra build` also writes one `.d.neb` declaration file into the
+output directory. It describes everything the project exports, so projects that
+use it can be type-checked without its sources. See
+[declaration files](../language/declarations.md#auto-generation) for its name and
+content.
 
 ### `source_maps` (bool, default `false`)
 
@@ -141,7 +163,9 @@ with the project (game-engine globals, framework macros, etc.).
 globals = ["types", "vendor/lua-engine.d.neb"]
 ```
 
-Directories are scanned recursively. Files must already end in `.d.neb`.
+Directories are scanned recursively. Files must already end in `.d.neb`. An
+entry that does not exist, or a file that ends in something else, is reported
+with a warning.
 
 ### `annotations` (list of string, default `[]`)
 
@@ -151,9 +175,10 @@ plugins. See [Annotations](./annotations.md) for the plugin format.
 ### `types_only` (bool, default `false`)
 
 Marks the project as a *types-only* package - it ships only
-`.d.neb` declarations and has no runnable source. `nebra build`, `compile`,
-`run` and `test` become graceful no-ops; `nebra docs` still works. Use this
-for type-shim packages (the moral equivalent of TypeScript's `@types/*`).
+`.d.neb` declarations and has no runnable source. `nebra build` only checks
+the declarations, `nebra docs` documents them, and `nebra test` and
+`nebra watch` have nothing to do. `nebra run` and `nebra compile` fail, as
+there is no code to run. Use this for type-shim packages (the moral equivalent of TypeScript's `@types/*`).
 
 ### `runtime_global` (string, optional)
 
@@ -178,7 +203,13 @@ to the project root; values are paths relative to the output root.
 [assets]
 "assets/icon.png" = "icon.png"
 "vendor/runtime.lua" = "runtime/runtime.lua"
+"LICENSE" = "legal/"           # into the directory, under its own name
+"ui/dist" = "ui"               # a directory with everything in it
 ```
+
+A target that ends in `/` is a directory the file is put into. `nebra build`
+fails when an asset does not exist or its target lies outside of the output
+directory; `run`, `test` and `watch` warn about it and go on.
 
 ## Dependencies
 
@@ -220,6 +251,9 @@ import_statement = "require(%s)"  # default "require(%s)"
 import_extension = ""          # default ""
 import_path = "relative"       # default "relative"
 strip_unused = true            # default true
+libs = []                      # default []
+auto_imports = []              # default []
+auto_imports_emit = true       # default true
 ```
 
 - **`index_base`** - what `array[0]` translates to. `0` rewrites
@@ -228,8 +262,9 @@ strip_unused = true            # default true
   Nebra to inherit Lua's quirky one-based indexing.
 - **`concat_operator`** - symbol that becomes the string-concat
   operator in addition to `..`. The default `"+"` lets you write
-  `"hello " + name` like JavaScript. The token must still be a valid
-  binary operator in the Nebra grammar.
+  `"hello " + name` like JavaScript. One of `+`, `-`, `*`, `/`, `//`,
+  `%` and `^`, or `..` for no additional operator. It keeps its meaning
+  for numbers.
 - **`string_interpolation`** - enables `` `hello {name}` ``
   template-literal syntax. Lowers to `"hello " .. tostring(name)`.
 - **`alt_boolean_operators`** - allow `&&`, `||`, `!`, `!=` in
@@ -260,6 +295,17 @@ strip_unused = true            # default true
 - **`strip_unused`** - remove unreferenced locals / functions /
   imports from the generated Lua. Off for friendlier debug output;
   default on for smaller bundles.
+- **`libs`** - more directories imports are looked up in, after the
+  importing file's directory, `source` and `nebra_modules/`. Their
+  modules only give types, they are not copied to the output.
+- **`auto_imports`** - modules every file imports without writing it,
+  such as `["Shared/Index"]`. Each is a namespace import named after
+  the last part of its path, or the part before when the last one is
+  `Index`: here `Shared`. The files named here do not import
+  themselves.
+- **`auto_imports_emit`** - set to `false` when the host loads those
+  modules itself. The names are known to the compiler then, but no
+  import is written to the Lua.
 
 ## `[mangle]` - symbol name mangling
 
@@ -322,7 +368,7 @@ The Nebra compiler ships with `.d.neb` declarations for the Lua standard
 library so you get types on `print`, `string.format`, `math.pi`, etc.
 out of the box.
 
-- **`enabled = false`** - suppress the *whole* embedded stdlib.
+- **`enabled = false`** - suppress all declarations of Lua's own library.
   Use this when targeting a sandboxed runtime that doesn't expose any
   standard Lua globals. You'll need to provide your own globals via
   `globals = [...]`.
@@ -332,6 +378,11 @@ out of the box.
       or top-level binding
     - dotted name (`"string.dump"`, `"math.pi"`) - removes a
       single member of a package
+
+The libraries of the embedded runtime, such as `json`, `fs`, `http` and
+`console`, can be named as well. `enabled = false` does not remove them.
+
+A name the standard library does not have is reported with a warning.
 
 Useful when your target sandbox forbids specific Lua features (e.g.
 `string.dump`, `io.popen`, `os.execute`).
@@ -355,7 +406,8 @@ Lists of shell commands run at specific points:
   opt-in via `nebra install --allow-scripts` to protect against malicious
   packages.
 
-Commands run in the project root with the project's environment.
+Commands run in the project root with the project's environment. Each is
+handed to the shell as it is written: `sh`, or `cmd` on Windows.
 Non-zero exit aborts the operation.
 
 ## `[install]` - package manager knobs
@@ -413,6 +465,8 @@ Glob-to-side-list mapping that enforces multiplayer-sandbox execution-side
 scoping for declarations annotated with `@side(...)`. Keys are glob
 patterns (`*`, `**`, `?`) relative to the project root; values list the
 side bits files matching that glob are allowed to reach.
+
+A name other than `client`, `server`, `shared` and `all` is an error.
 
 Files outside any glob inherit `Side.All` (= reachable from anywhere) so
 the feature is opt-in per project - just adding `[sides]` doesn't

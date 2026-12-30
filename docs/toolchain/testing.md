@@ -60,15 +60,19 @@ afterEach(fn: () -> nil): nil                   -- run after each test in scope
 skip(name: string, fn: () -> nil): nil          -- marker - fn is not invoked
 ```
 
-Tests register **and run eagerly** at module load time - there is no "collect first, run later" phase. This means errors at module level surface immediately, and a `describe` group runs its tests in declaration order.
+Tests register **and run eagerly** at module load time - there is no "collect first, run later" phase, and a `describe` group runs its tests in declaration order. An error outside of a test ends its file, which counts as one failure; the other files still run.
+
+`os.exit` does not end the process during `nebra test`. It raises an error and fails the test that called it, even when the error is caught, so code that ends the program cannot hide failures.
 
 ### Assertion API (`expect`)
 
 ```lua
 expect(value):
     toBe(other)                       -- ==
-    toEqual(other)                    -- deep equality (recurses into tables)
-    toBeNear(other, eps?)             -- numeric tolerance (default eps = 1e-9)
+    toEqual(other)                    -- deep equality (recurses into tables,
+                                       -- which may contain themselves)
+    toBeNear(other, eps?)             -- numeric tolerance (default eps = 1e-9),
+                                       -- never passes for nan
     toBeTruthy()
     toBeFalsy()
     toBeNil()
@@ -77,8 +81,9 @@ expect(value):
     toMatch(pattern)                  -- Lua string pattern
     toHaveLength(n)                   -- #value == n
     toThrow(message?)                 -- value must be a callable that raises;
-                                       -- if message given, the error string
-                                       -- must contain it
+                                       -- if message given, the error text must
+                                       -- contain it; for an error object that
+                                       -- is its field `message`
 
     -- Negated forms:
     toNotBe(other)
@@ -117,6 +122,8 @@ tests/
 
 `.d.neb` files are always excluded.
 
+A test imports the modules of the project by the names the project itself uses: `import { add } from "math"` finds `src/math.neb`, from `tests/` as well as from a test next to it. `import { add } from "../src/math"` works too, but loads the module a second time when it is also imported as `math`.
+
 ---
 
 ## Filtering
@@ -124,7 +131,7 @@ tests/
 An argument that is not a file filters tests by their **full name** (substring match):
 
 ```bash
-nebra test "Math > addition"      # exact dot-separated path
+nebra test "Math > addition"      # one test by its groups and name
 nebra test "Math"                 # any test inside a Math describe block
 nebra test addition               # any test whose name contains "addition"
 ```
@@ -134,10 +141,10 @@ nebra test addition               # any test whose name contains "addition"
 An existing `.neb` file as an argument runs only that file, even one discovery would not find. Several files and a filter can be combined, which is what the run buttons in the editors do:
 
 ```bash
-nebra test tests/math_test.neb "Math > addition"
+nebra test tests/math_test.neb "addition"
 ```
 
-The filter applies after discovery - tests that don't match are silently skipped (not counted as failures or skips). Test output and summary reflect only matched tests.
+The filter applies after discovery - tests that don't match, `skip(...)` ones included, are left out silently and not counted. Test output and summary reflect only matched tests. A filter that matches no test ends with an error and exit code 1, so a typo cannot pass as success.
 
 ---
 
@@ -146,7 +153,7 @@ The filter applies after discovery - tests that don't match are silently skipped
 Default output mirrors the structure of the source:
 
 ```
--- /tmp/nebra-test-abc123/math_test.lua --
+--- tests/math_test.neb ---
 Math operations
   ✓ addition
   ✓ near floats
@@ -163,18 +170,20 @@ Failure output includes the assertion message and a stack trace:
 Math operations
   ✓ addition
   ✗ subtraction
-      expected 2 to be 3
+      tests/math_test.neb:9: expected 2 to be 3
       stack traceback:
           [C]: in function 'error'
-          [string "nebra:test"]:142: in method 'toBe'
-          .../math_test.lua:9: in function <.../math_test.lua:7>
+          [string "nebra:test"]:248: in method 'toBe'
+          tests/math_test.neb:9: in function <tests/math_test.neb:8>
 
 -----------------------------------------
 ✗ 1 failed, 3 passed (4 total)
 
   • Math operations > subtraction
-    /tmp/nebra-test-abc123/math_test.lua
+    tests/math_test.neb
 ```
+
+A failed `toEqual` shows both tables with their nested ones and the first key they differ at.
 
 `--quiet` removes the per-test ticks; the summary at the bottom is always shown.
 
@@ -182,10 +191,10 @@ Math operations
 
 ## Exit codes
 
-| Code | Meaning                                |
-|------|----------------------------------------|
-| 0    | All discovered tests passed            |
-| 1    | One or more failures, or compile error |
+| Code | Meaning                                                     |
+|------|-------------------------------------------------------------|
+| 0    | All selected tests passed, or were marked with `skip`       |
+| 1    | One or more failures, a compile error, or no test to run    |
 
 So `nebra test` is CI-friendly without further configuration.
 
@@ -213,7 +222,9 @@ describe("Database tests", function(): nil
 end)
 ```
 
-A failure in a hook is reported as the test's failure, not a separate event.
+`beforeEach` hooks run from the outermost group to the innermost, `afterEach` hooks the other way round.
+
+A failure in a hook is reported as the test's failure, not a separate event. When a `beforeEach` hook fails, the body of the test does not run, while the `afterEach` hooks still do.
 
 ---
 

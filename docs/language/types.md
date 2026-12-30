@@ -123,6 +123,17 @@ end)                                           -- string[]
 
 A parameter with an annotation keeps it, and a function literal without an expected type takes anything, as before.
 
+A `...T` at the end takes any number of further arguments of type `T`:
+
+```nebra
+local log: (text: string, ...any) -> nil = function(text: string, ...: any): nil
+    print(text, ...)
+end
+
+log("done")
+log("moved", 10, 20)
+```
+
 ## Tuple Types
 
 For multi-return values:

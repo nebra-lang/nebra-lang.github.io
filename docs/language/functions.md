@@ -22,12 +22,28 @@ local function multiply(x: number, y: number): number
 end
 ```
 
+A function declared without `local` or `export` is a global, as in Lua, also when it is declared
+inside a block or another function. If the name is already a local, a parameter or a function
+declared outside of the block, `function name()` assigns that one instead:
+
+```nebra
+local isEven: (number) -> boolean
+
+local function isOdd(n: number): boolean
+    return n ~= 0 and isEven(n - 1)
+end
+
+function isEven(n: number): boolean      -- assigns the local above
+    return n == 0 or isOdd(n - 1)
+end
+```
+
 ## Definition Order
 
-The top-level functions, classes and `extend` blocks of a file are declared before its first
-statement, so a function body can use one written further down. Each of them only exists once its
-definition has run, though, since a file runs from top to bottom. Code that runs right away and
-reaches a definition further down is therefore an error:
+The functions, classes, enums, imports and `extend` blocks of a file are declared before its first
+statement, so a function body can use one written further down. The same goes for those of a block
+or function. Each of them only exists once its definition has run, though, since code runs from top
+to bottom. Code that runs right away and reaches a definition further down is therefore an error:
 
 ```nebra
 local function makeShape(): Shape
@@ -52,9 +68,10 @@ end
 local late = makeShape()        -- fine
 ```
 
-Function bodies, method bodies and closures run later and may use anything in the file; only
-code that runs while the file loads, including static field defaults and the class a class
-extends, has to come after what it uses.
+Function bodies, method bodies and closures run later and may use any of these definitions; only
+code that runs right away, including static field defaults and the class a class extends, has to
+come after what it uses. A `local` is different: like in Lua, it exists from the statement after its
+declaration on, and nothing above can use it. See [Scope](variables.md#scope).
 
 ## Method Syntax
 

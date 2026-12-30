@@ -140,13 +140,13 @@ If your project is itself a library, let the compiler write the declaration for 
 generate_declarations = true
 ```
 
-Every build then emits a `.d.neb` next to the compiled Lua, describing the public surface of the
-package. Consumers get types with no hand-written file to maintain.
+This is the default. Every build then writes a `.d.neb` next to the compiled Lua, describing the public
+surface of the package. Consumers get types with no hand-written file to maintain.
 
 ```nebra title="out/my-lib.d.neb"
 declare module "my-lib"
-    declare function greet(name: string): string
-    declare function panic(reason: string): never
+    function greet(name: string): string
+    function panic(reason: string): never
 end
 ```
 

@@ -188,6 +188,8 @@ Inside a default, `self` refers to the implementing instance, so a default may c
 (abstract or default) interface methods and read interface fields. Defaults declared on a
 base interface are inherited through `extends`. At compile time the default body is copied
 onto each implementing class that does not override it - no runtime library, no shared state.
+A default may also use what the file of its interface has, such as a local function or an import.
+A class in another file then calls the default in the module of the interface instead of copying it.
 
 When two implemented interfaces both provide a default for the same method, the more specific one
 wins if one interface extends the other, and the same default reached through two paths is fine.

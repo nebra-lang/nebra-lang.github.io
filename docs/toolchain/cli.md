@@ -12,7 +12,9 @@ The `nebra` binary is the only tool you need: compiler, runner, REPL, test runne
 nebra <command> [args]
 ```
 
-Run `nebra help` for a one-screen summary. The sections below are the complete reference.
+Run `nebra help` for a one-screen summary, and `nebra <command> --help` (or `-h`) for the arguments and flags of one command. The sections below are the complete reference.
+
+Commands that work on a project find it from anywhere inside of it: they look for `nebra.toml` in the current directory and then in the directories above. Paths you type stay relative to where you are, everything the project configures is relative to its `nebra.toml`. A flag or argument a command does not know is an error.
 
 ---
 
@@ -41,7 +43,9 @@ Scaffolds a project from a template. The spec can be:
 - A GitHub shortcut: `gh:owner/template`, `github:owner/template@v1`
 - A direct URL to a `setup.neb` file that handles prompting and file generation
 - A local `setup.neb` or `setup.lua`, such as one you are writing, run as a downloaded one would be
-- A local template directory, copied or set up through its own `setup.neb` / `setup.lua`
+- A local template directory, copied or set up through its own `setup.neb` / `setup.lua`. A copy leaves out `.git`, `nebra_modules` and the `out` at the root of the template
+
+A `setup.neb` can import modules that lie next to it.
 
 | Flag           | Description                                              |
 |----------------|----------------------------------------------------------|
@@ -63,7 +67,9 @@ Compiles the project (no args) or specific `.neb` files (with args).
 
 **Project mode** - reads `nebra.toml`, scans `<source>/**/*.neb`, writes `<output>/**/*.lua`. The configured `entry`, `target`, code section, mangle section, and rules section all apply.
 
-**File mode** - compile the given files plus an optional `nebra.toml` (auto-detected). Output lands in the project's `<output>` dir (or `out/` if no config). Useful for one-off compilation.
+**File mode** - compiles the given files and the modules they import with the settings of the project they belong to: the nearest `nebra.toml` at or above the directory the files share, or the one you name. Output lands in that project's `<output>` dir, laid out as in a build of the project. Files that belong to no project are compiled with the defaults into `out/` of the current directory. File mode runs no `[scripts]`, keeps the files of earlier builds and writes no `.d.neb` for a project, because it only sees a part of it.
+
+A file that does not exist, a configuration that cannot be read and an [asset](../advanced/configuration.md#assets-table-optional) that is missing are errors, and nothing is written.
 
 ```bash
 nebra build                          # project mode
@@ -72,7 +78,7 @@ nebra build nebra.toml src/main.neb    # explicit config
 nebra build --no-clean               # keep files from earlier builds in the output directory
 ```
 
-Pre/post-build scripts from `[scripts]` run before/after compilation.
+Pre/post-build scripts from `[scripts]` run before/after the compilation of a project.
 
 ---
 
@@ -80,8 +86,11 @@ Pre/post-build scripts from `[scripts]` run before/after compilation.
 
 Watches `<source>/` recursively and recompiles the whole project whenever a `*.neb` file
 is created, changed, deleted, or renamed. File-system events are debounced so a burst of
-saves triggers a single rebuild. Compile errors are printed and the watcher keeps running;
-press `Ctrl+C` (or send `SIGTERM`) to stop.
+saves triggers a single rebuild. A directory moved or unpacked into the sources counts as well.
+Compile errors are printed and the watcher keeps running; press `Ctrl+C` (or send `SIGTERM`) to stop.
+
+When a source file is deleted or renamed, the next successful rebuild removes the output it had.
+Everything else in the output directory stays, also what a build script wrote there.
 
 Unlike `nebra build`, the watch loop does **not** run `[scripts]` pre/post-build hooks - it
 only recompiles, so side-effecting hooks don't fire on every save. Each rebuild reloads
@@ -98,7 +107,9 @@ nebra watch --debounce 150   # shorten the debounce window (ms, default 300)
 
 Compiles **and** executes via the embedded Lua 5.4 interpreter (KeraLua). State on the target machine is irrelevant - the binary brings its own Lua.
 
-Same file vs project mode as `nebra build`. Everything after `--` is passed to the running Lua script as the global `arg` table.
+Same file vs project mode as `nebra build`. In project mode the program is the project's `entry`; in file mode it is the file you name, or the one called `main.neb`, `index.neb` or `init.neb` when you name several. Everything after `--` is passed to the running script as the global `arg`, a `string[]` that is empty without arguments. Its first element is `arg[0]`, or `arg[1]` with `index_base = 1`.
+
+The program runs in the directory you start `nebra run` in, so relative paths in its arguments mean what you expect.
 
 ```bash
 nebra run                       # project mode, entry from nebra.toml
@@ -107,7 +118,9 @@ nebra run -- --verbose foo bar  # forward args to script
 nebra run src/script.neb        # one-off file
 ```
 
-The `package.path` is augmented with the compiled output dir and `nebra_modules/`, so cross-module requires Just Work. Exit code mirrors the Lua chunk's success.
+The `package.path` is augmented with the compiled output dir and `nebra_modules/`, so cross-module requires Just Work. Exit code mirrors the Lua chunk's success, or is the one given to `os.exit`.
+
+In project mode the output is written to `output` like a build does it, but nothing is removed there and no `[scripts]` run.
 
 ---
 
@@ -123,7 +136,7 @@ A directory with its own `nebra.toml` inside a test directory is a separate proj
 
 Every argument that is an existing `.neb` file is run on its own, without looking for others, wherever it lives. The rest of the project is compiled along with it.
 
-The optional `[filter]` argument matches against the full test name (substring; case-sensitive). Only matching tests run; the others are skipped silently.
+The optional `[filter]` argument matches against the full test name (substring; case-sensitive). Only matching tests run; the others are left out silently. A filter that matches nothing is a failure.
 
 | Flag             | Description                                  |
 |------------------|----------------------------------------------|
@@ -137,7 +150,7 @@ nebra test tests/math_test.neb "addition"   # those of them whose name contains 
 nebra test --quiet
 ```
 
-Exit code is 0 on all-pass, 1 on any failure or compile error. See [Testing](./testing.md) for the assertion API and `describe`/`test` semantics.
+Exit code is 0 on all-pass, 1 on any failure or compile error and when there was no test to run. See [Testing](./testing.md) for the assertion API and `describe`/`test` semantics.
 
 ---
 
@@ -155,7 +168,7 @@ nebra> greet("world")
 hi world
 ```
 
-The runtime persists across inputs - globals and top-level `function`s survive. Top-level `local`s do not (Lua semantics; use `name = ...` without `local` to get a global).
+The session persists across inputs: globals, `function`s, classes, enums, interfaces and extensions survive. A `local` and an `import` last for one input; use `name = ...` without `local` to get a global. In a project, its modules and packages can be imported.
 
 REPL commands (start with `:`):
 
@@ -164,10 +177,10 @@ REPL commands (start with `:`):
 | `:help`, `:h`    | Show inline help                              |
 | `:quit`, `:q`    | Exit (also `Ctrl+D`)                         |
 | `:clear`         | Clear the screen                              |
-| `:reset`         | Drop all globals (fresh runtime)              |
-| `:load <path>`   | Read a `.neb` file and evaluate it in-session |
+| `:reset`         | Drop everything defined so far, or an unfinished input |
+| `:load <path>`   | Run a `.neb` file in the session              |
 
-Multi-line input is detected automatically - the REPL keeps prompting (`...>`) until brackets and blocks balance. See [REPL](./repl.md) for details.
+Multi-line input is detected automatically - the REPL keeps prompting (`...>`) until every block, bracket and string is closed. See [REPL](./repl.md) for details.
 
 ---
 
@@ -177,31 +190,31 @@ Bundles the project into a **single self-contained native executable**. Embeds a
 
 | Flag             | Default                              | Description                                              |
 |------------------|--------------------------------------|----------------------------------------------------------|
-| `--out <path>`   | `./<name>` (`.exe` on Windows)       | Output binary path                                       |
+| `--out <path>`   | `./<name>` (`.exe` on Windows)       | Output binary path; its directory is created             |
 | `--name <s>`     | `config.Name` or entry basename       | Application name (also the AssemblyName)                 |
-| `--target <rid>` | current RID                          | .NET RID, e.g. `linux-arm64`, `win-x64`, `osx-arm64`     |
-| `--aot`          | off                                  | Use Native AOT (experimental - smaller binary, faster start; needs clang/lld on Linux, MSVC on Windows) |
-| `--keep-build`   | off                                  | Don't delete the temporary launcher project on success    |
+| `--target <rid>` | this machine                         | .NET RID, e.g. `linux-arm64`, `win-x64`, `osx-arm64`     |
+| `--aot`          | off                                  | Use Native AOT (experimental - smaller binary, faster start; needs clang/lld on Linux, MSVC on Windows, and the native Lua library next to the binary) |
+| `--keep-build`   | off                                  | Keep the temporary directory, also after a failure        |
 
 Bundle process (5 steps, all logged to stdout):
 
 1. Compile the project (same pipeline as `nebra build`).
 2. Scan `nebra_modules/` for native libraries (`.so`, `.dylib`, `.dll`) - fail if any are found (current Nebra can't ship them inside the binary).
-3. Generate a temporary `Launcher.csproj` that references `Nebra.Runtime.dll` (the embedded Lua wrapper), with every compiled `.lua` plus every pre-built `.lua` from `nebra_modules/` as embedded resources.
+3. Generate a temporary .NET project that references `Nebra.Runtime.dll` (the embedded Lua wrapper) and embeds every compiled `.lua` plus every `.lua` from `nebra_modules/`.
 4. Run `dotnet publish -c Release -r <rid>` with single-file self-contained settings.
-5. Copy the published binary to `--out`, chmod +x on Unix.
+5. Copy the published binary to `--out`.
 
 ```bash
 nebra compile                    # → ./my-app (~70 MB)
 nebra compile --out dist/server  # custom path
-nebra compile --aot              # smaller binary (~15 MB), needs native toolchain
+nebra compile --aot              # smaller binary (~8 MB), needs native toolchain
 ```
 
 See [Standalone Binaries](./native-binaries.md) for tuning and troubleshooting.
 
 ---
 
-## `nebra docs [args]`
+## `nebra docs`
 
 Generates documentation for the project's exported APIs from inline doc comments.
 
@@ -211,10 +224,10 @@ Generates documentation for the project's exported APIs from inline doc comments
 | `--no-html`      | off     | Skip the HTML site, keep only Markdown               |
 | `--no-md`        | off     | Skip Markdown, keep only the HTML site               |
 
-The generator reads LuaCATS-style triple-dash comments (`--- summary`, `---@param`, `---@return`) on exported declarations and produces one Markdown file per module + an HTML site index. See [Doc Comments](./doc-comments.md) for the comment syntax.
+The generator reads LuaCATS-style triple-dash comments (`--- summary`, `---@param`, `---@return`) on exported declarations and produces an index and one page per module, as Markdown in the output directory and as an HTML site in its `html/` directory. A project with errors is not documented; the exit code is 1 then. See [Doc Comments](./doc-comments.md) for the comment syntax.
 
 ```bash
-nebra docs                       # → docs/index.html + per-module .md
+nebra docs                       # → docs/index.md + docs/html/index.html
 nebra docs --out public/api      # custom dir
 nebra docs --no-html             # plain Markdown only
 ```
@@ -223,15 +236,15 @@ nebra docs --no-html             # plain Markdown only
 
 ## `nebra install`
 
-Installs declared dependencies from `nebra.toml` into `nebra_modules/`. Reads `nebra.lock` if present, otherwise resolves fresh from git.
+Installs declared dependencies from `nebra.toml` into `nebra_modules/`. What [`nebra.lock`](./package-manager.md#the-lockfile-nebralock) pins stays at its commit, everything else is resolved from git and added to it.
 
 | Flag                                        | Description                                                |
 |---------------------------------------------|------------------------------------------------------------|
-| `--frozen`                                  | Require an up-to-date `nebra.lock`; error on drift           |
-| `--offline`                                 | Only use the local git cache; never fetch                  |
+| `--frozen`                                  | Install exactly what `nebra.lock` pins; an error when it is missing, broken or out of date |
+| `--offline`                                 | Only use the store and the local caches; never fetch       |
 | `--no-dev`, `--production`                  | Skip `[dev_dependencies]`                                  |
 | `--no-cache`                                | Bypass the registry cache for alias resolution             |
-| `--allow-scripts`                           | Allow `[scripts] install` / `postinstall` to run           |
+| `--allow-scripts`                           | Allow `pre_install` / `post_install` of the packages to run |
 | `--allow-scripts=pkg1,pkg2`                 | Allow scripts only for the named packages                  |
 
 ```bash
@@ -252,7 +265,7 @@ Spec formats:
 - `name[@range]`: an unscoped name the registry still knows, such as `nanos-world`
 - `github:owner/repo[@ref]`: `github:DasDarki/nebra-strings@v1.2.0`
 - `gh:owner/repo[@ref]`: shorthand for the above
-- `https://...`: any git URL, optional `#ref` suffix
+- `https://...` or `git@host:owner/repo.git`: any git URL, optional `#ref` suffix
 - `file:../local-path`: link a local checkout
 
 | Flag                                        | Description                                                |
@@ -261,6 +274,8 @@ Spec formats:
 | `--peer`                                    | Add to `[peer_dependencies]`                               |
 | `--no-cache`                                | Bypass the registry cache                                  |
 | `--allow-scripts[=names]`                   | Allow lifecycle scripts (all, or comma-separated names)    |
+
+When the package cannot be installed, `nebra.toml` stays as it was.
 
 ```bash
 nebra add @nebra-lang/nanos-world
@@ -273,7 +288,7 @@ nebra add file:../my-utils
 
 ## `nebra remove <name>`
 
-Removes a dependency from `nebra.toml` and deletes it from `nebra_modules/`. Also unlinks transitive deps that no other package references.
+Removes a dependency from `nebra.toml` and deletes it from `nebra_modules/`. Also unlinks transitive deps that no other package references. The name is the one in `nebra.toml`, or what the package was added as.
 
 ```bash
 nebra remove cool-lib
@@ -292,16 +307,16 @@ nebra pm prune github:nebra-lang/nanos-world-types        # wipe one repo's bare
 
 `nebra pm prune` (no args) removes `~/.nebra/cache/git`, `~/.nebra/store` and `~/.nebra/tmp`. With a git spec it removes only that repo's bare clone and every commit snapshot of it.
 
-## `nebra pm update [<name>]`
+## `nebra pm update [<name>...]`
 
-Re-resolves dependencies against origin and rewrites the lockfile. The bare clone is `git fetch`'d on every invocation, so any floating ref (default branch, semver range, mutable tag) picks up new commits. Pinned exact-commit specs end up at the same SHA.
+Resolves dependencies again against origin and rewrites the lockfile. Any floating ref (default branch, semver range, moved tag) picks up new commits. Specs with an exact commit stay where they are.
 
 ```bash
 nebra pm update                          # re-resolve every dep
 nebra pm update nanos-world-types        # re-resolve just one
 ```
 
-`pm update` (no args) wipes the entire lockfile and re-resolves; `pm update <name>` drops only the named entry. Either way the install step that follows re-extracts snapshots and re-links `nebra_modules/`. For *cache-corruption* scenarios (mis-named ref, force-pushed branch overwriting the bare clone), reach for `nebra pm prune` instead.
+Without a name everything is resolved again, which also replaces a lockfile that cannot be read. With names, all other packages stay at their pinned commits. The lockfile is only written when that succeeds.
 
 ## `nebra pm refresh-registry`
 
@@ -329,7 +344,7 @@ nebra publish                      # @<your account>/<name>
 nebra publish --scope my-org       # @my-org/<name>
 ```
 
-The request is sent as an issue to the registry through your GitHub login, and the command waits for its answer. The login is the first of: `GITHUB_TOKEN` or `GH_TOKEN`, [`nebra login`](#nebra-login--logout--whoami), the GitHub CLI's `gh auth login`. Without one it opens the prepared issue in your browser. A scope belongs to the GitHub accounts that own it: the first package published to `@name` claims it for the account or organization of that name. For an organization, publish either as a *public* member, or from one of the organization's repositories whose `nebra.toml` names the package with the scope, such as `name = "@my-org/core"`; that works for private members as well.
+The request is sent as an issue to the registry through your GitHub login, and the command waits for its answer. The login is the first of: `GITHUB_TOKEN` or `GH_TOKEN`, [`nebra login`](#nebra-login--logout--whoami), the GitHub CLI's `gh auth login`. Without one it opens the prepared issue in your browser and exits with 1, because nothing is published until you submit it there. A scope belongs to the GitHub accounts that own it: the first package published to `@name` claims it for the account or organization of that name. For an organization, publish either as a *public* member, or from one of the organization's repositories whose `nebra.toml` names the package with the scope, such as `name = "@my-org/core"`; that works for private members as well.
 
 ## `nebra unpublish [<package>]`
 
@@ -374,7 +389,7 @@ The server provides diagnostics, hover, go-to-definition, completion, signature 
 
 ## `nebra use [path]` / `nebra unuse`
 
-Forwards every call of `nebra` to another build, such as a local checkout of the compiler, until `nebra unuse`. The path may be a `nebra` executable, a `nebra.dll` or the directory a build put them in. `nebra use` without a path shows which build is in use. The language server your editor starts goes through it as well; `nebra upgrade` and `nebra check` always act on the installed version.
+Forwards every call of `nebra` to another build, such as a local checkout of the compiler, until `nebra unuse`. The path may be a `nebra` executable, a `nebra.dll` or the directory a build put them in; an executable has to answer `version` as Nebra does. `nebra use` without a path shows which build is in use. The language server your editor starts goes through it as well; `nebra upgrade` and `nebra check` always act on the installed version.
 
 ```bash
 nebra use ~/src/nebra/compiler/bin/Debug/net10.0
@@ -383,19 +398,56 @@ nebra unuse
 
 ---
 
+## `nebra migrate [dir]`
+
+Converts a project of the old `lux` toolchain, as Nebra was called before, in the current directory or in `dir`. It is not for plain Lua code.
+
+| Flag              | Effect                                                    |
+|-------------------|-----------------------------------------------------------|
+| `-n`, `--dry-run` | Report what would change without writing anything         |
+| `--no-backup`     | Skip the copy of the project in `.nebra-migrate-backup/`  |
+
+- `*.lux` becomes `*.neb`, `lux.toml` becomes `nebra.toml` and `lux.lock` becomes `nebra.lock`.
+- The names of these files, `lux_modules`, `lux:test`, `__lux*`, the environment variables of the tool such as `LUX_HOME`, and calls such as `lux build` are replaced in text files. In Lux, Lua, JavaScript, TypeScript and Python files, file names are only replaced in strings and comments, so a field `sensor.lux` stays. In other files, such as Markdown, every word that ends with `.lux` counts as a file name.
+- The output directory, `lux_modules/`, `node_modules/`, `bin/`, `obj/` and symbolic links are left alone. Links are listed, so you can check them.
+
+Nothing is changed when a file would be overwritten or an earlier backup is still there. Delete `lux_modules/` and run `nebra install` afterwards.
+
+---
+
+## `nebra check`
+
+Asks GitHub whether a newer release exists and prints both versions. It does not check your code; `nebra build` does.
+
+---
+
+## `nebra upgrade`
+
+Downloads the latest release for your platform, compares it with the checksum of the release, and replaces the installed `nebra`.
+
+| Flag            | Effect                                                             |
+|-----------------|--------------------------------------------------------------------|
+| `-f`, `--force` | Install the latest release even when it is not newer               |
+
+A `nebra` you built from the sources is not upgraded; update the sources instead. When the program cannot be replaced while it runs, a helper does it as soon as the command has ended.
+
+---
+
 ## `nebra version`
 
-Prints the Nebra compiler version (semver, three components).
+Prints the Nebra compiler version. `nebra --version` does the same.
 
 ```bash
 nebra version       # → nebra 0.X.Y
 ```
 
+In a terminal, `nebra version` and `nebra help` also tell you about a newer release. They ask GitHub at most once a day, and never when their output goes to a file or another program.
+
 ---
 
-## `nebra help`
+## `nebra help [command]`
 
-Prints a one-screen summary of every command + the most common flags. Detailed flags live in this document.
+Prints a one-screen summary of every command, or the arguments and flags of one. `nebra help build` and `nebra build --help` are the same.
 
 ---
 

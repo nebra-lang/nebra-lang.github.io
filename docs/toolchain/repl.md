@@ -10,8 +10,8 @@ description: "The interactive Nebra session, its commands and how it keeps state
 
 ```text
 $ nebra repl
-Nebra REPL 0.X.Y (target Lua54). Type :help for commands, :quit to exit.
-Note: top-level `local` declarations don't persist between inputs - use `name = ...` for globals.
+Nebra REPL 0.X.Y (Lua 5.4). Type :help for commands, :quit to exit.
+Note: a `local` lasts for one input only - use `name = ...` for a global that stays.
 nebra> 2 + 2
 4
 nebra> function greet(n: string): string
@@ -25,21 +25,31 @@ hi world
 
 ## How it works
 
-Each non-blank line (or multi-line chunk) goes through:
+Each input goes through:
 
-1. **Token-balance check** - the lexer counts `function/do/if/for/while/match/class/interface/enum/module/repeat` against `end/until`, plus `()`/`[]`/`{}`. If the totals don't balance, the REPL prompts again (`...>`) instead of evaluating.
-2. **Dual compile attempt** -
-    1. First, the input is wrapped as `return <input>` and run through the full compiler. If it compiles, the chunk is run as an expression and its return value is printed (unless it's `nil`).
-    2. If the expression form fails to parse, the raw input is compiled as a statement list and run. Statement output (e.g. `print` calls) flows through.
-3. **Eval** - the resulting Lua chunk is executed via `RunChunk` on the persistent `NebraRuntime`. Globals (and `function foo() ... end`-style declarations) persist across inputs.
+1. **Is it finished?** The parser reads what you typed so far. If it only breaks off at the end - a block without its `end`, a `repeat` without `until`, an open bracket, a long string, an interpolated string or a comment that is not closed, an operator without its right side - the REPL prompts for more (`...>`). An error anywhere before the end is reported at once.
+2. **Compile.** An input that can be read as an expression, or as a list of them, is compiled as one, and its values are printed, separated by tabs: `1, 2` prints `1	2`. Nothing is printed when every value is `nil`. Any other input is compiled as statements.
+3. **Run** in the Lua state of the session. Globals and declarations persist across inputs.
 
-So a bare `2 + 2` prints `4` (expression path), and `function greet(n) ... end` defines a Lua global that's reachable from the next input (statement path).
+So a bare `2 + 2` prints `4`, and `function greet(n) ... end` defines a function the next input can call.
+
+Errors name the input they are in and its line, both the ones of the compiler and the ones that happen while it runs:
+
+```text
+nebra> function half(n: number): number
+...>     return n / missing
+...> end
+nebra> half(4)
+error: <input 1>:2: attempt to perform arithmetic on a nil value (global 'missing')
+```
+
+### The project
+
+Started in a directory with a `nebra.toml`, the REPL takes the rules of the project, its `globals`, its modules and its installed packages. The code runs in the built-in Lua 5.4 whatever `target` says, and settings that only shape the output, such as `minify`, `[mangle]` or `import_statement`, do not apply.
 
 ---
 
 ## What persists, what doesn't
-
-Lua semantics decide this, not the REPL:
 
 | Form                                      | Persists between inputs? |
 |-------------------------------------------|--------------------------|
@@ -47,12 +57,14 @@ Lua semantics decide this, not the REPL:
 | `x = 5` (no `local`)                       | ✅ global                  |
 | `function foo() … end`                     | ✅ global function         |
 | `local function foo() … end`               | ❌ chunk-scoped            |
-| `class Foo … end`                          | ✅ (codegen emits a global table) |
-| `enum E { A, B }`                          | ✅                         |
-| `interface I … end`                        | ✅ (compile-time only, no runtime artifact) |
+| `class Foo … end`                          | ✅ with its type           |
+| `enum E … end`                             | ✅ with its type           |
+| `interface I … end`                        | ✅ (compile-time only)     |
+| `extend string … end`                      | ✅                         |
+| `declare host: string`                     | ✅ (compile-time only)     |
 | `import { x } from "..."`                  | ❌ creates a chunk-local; re-import per input |
 
-If you want a value to survive, drop the `local`. The REPL's header reminds you of this.
+If you want a value to survive, drop the `local`. The REPL's header reminds you of this. A name that is declared again replaces the earlier one; objects and classes made with the earlier one keep it. An input that fails declares nothing.
 
 In strict-mode projects, `x = 5` would normally fail a static check (undeclared symbol). Inside the REPL, the compiler flips to **REPL mode**: undeclared names are auto-treated as `any`-typed globals so you can iterate without fighting the type checker. The Lua runtime then resolves them naturally via globals.
 
@@ -67,15 +79,15 @@ Lines that start with `:` are interpreted by the REPL, not the compiler:
 | `:help`, `:h`    | Show inline help with commands and tips                |
 | `:quit`, `:q`    | Exit the REPL (also `Ctrl+D` / EOF on stdin)           |
 | `:clear`         | Clear the screen                                       |
-| `:reset`         | Drop all globals; create a fresh `NebraRuntime`          |
-| `:load <path>`   | Read a `.neb` file and evaluate it in this session    |
+| `:reset`         | Drop everything defined so far; within an unfinished input, drop only that input |
+| `:load <path>`   | Run a `.neb` file in this session                      |
 
-`:load` is the quickest way to bring a bunch of definitions into the session: write them in a file, then iterate at the prompt. Example:
+`:load` is the quickest way to bring a bunch of definitions into the session: write them in a file, then iterate at the prompt. Its classes, enums, interfaces, functions and exports are available afterwards, and its imports are resolved from its own directory. Loading the file again replaces what it declared. Example:
 
 ```text
 nebra> :load examples/scratch.neb
-loaded
-nebra> Vec2(3, 4):length()
+Loaded examples/scratch.neb.
+nebra> new Vec2(3, 4):length()
 5.0
 ```
 
@@ -83,7 +95,7 @@ nebra> Vec2(3, 4):length()
 
 ## Multi-line input
 
-The token-counter detects unbalanced openers and keeps reading until they balance. Continuation lines use a different prompt (`...>`) so it's obvious you're still in the same chunk.
+The REPL keeps reading until the input is finished. Continuation lines use a different prompt (`...>`) so it's obvious you're still in the same input.
 
 ```text
 nebra> if x > 0 then
@@ -94,16 +106,16 @@ nebra> if x > 0 then
 positive
 ```
 
-To abort a multi-line input, press `Ctrl+C` (the buffer is dropped; you can also type `:reset` to clear it explicitly).
+To abort a multi-line input, type `:reset` on a line of its own. What was defined before stays. `Ctrl+C` ends the whole session.
 
 ---
 
 ## Tips
 
-- **Print intermediate values** by typing the variable name: `nebra> x` runs `return x` and prints the result.
+- **Print intermediate values** by typing the variable name.
 - **Define a function once, iterate at call sites**: write the function with `function foo() … end` (global), then bounce values at it.
 - **Skip the runtime cost of repeated compilation** by collecting definitions in a `.neb` file and using `:load`. The REPL re-compiles each input from scratch (no incremental cache yet) - about 50-200ms per input depending on project size.
-- **Don't expect inline `import { x }` to survive**: imports use `local`, which doesn't persist. Either `:load` a file that does the imports + uses them, or call `require("mod").x` directly.
+- **Don't expect `import { x }` to survive**: an import is local to its input. Use it on the same line (`import { x } from "mod" print(x)`), keep the module in a global (`mod = require("mod")`), or `:load` a file that does the imports.
 - **CI smoke**: pipe a heredoc into `nebra repl` for a quick "does this still work" check:
   ```bash
   printf '2 + 2\n:quit\n' | nebra repl
@@ -111,11 +123,9 @@ To abort a multi-line input, press `Ctrl+C` (the buffer is dropped; you can also
 
 ---
 
-## Known limitations (v1)
+## Known limitations
 
-- No history or line editing. `Console.ReadLine` is plain line-based input - arrow keys are passed verbatim.
+- No history. Input is read line by line, with the editing your terminal offers.
 - No tab completion.
 - Each input goes through the full compiler pipeline. Acceptable for interactive work, but you'll feel the latency on a slow machine with a large project.
-- Multi-line input cannot be aborted with a single keystroke other than `Ctrl+C` (which terminates the process). A planned `:abort` command will clear just the buffer.
-
-These rough edges are tracked in [`compiler/TODO.md`](https://github.com/nebra-lang/nebra) - contributions welcome.
+- No single key aborts a multi-line input; type `:reset`.

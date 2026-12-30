@@ -28,20 +28,21 @@ end
 
 | Form          | Effect                                                      |
 |---------------|-------------------------------------------------------------|
-| `--- text`    | Documentation comment (one or more lines, joined)           |
+| `--- text`    | Documentation comment, one or more lines of Markdown        |
 | `---@tag ...` | Tag with arguments (`@param`, `@return`, `@see`, ...)       |
+| `--[[ ... ]]` | Documentation comment as a block, when it ends in the line above a declaration |
 | `-- text`     | Regular comment (ignored by docs)                           |
-| `--[[ ... ]]` | Block comment (ignored by docs)                             |
+| `---- text`   | Four dashes and more: a line between sections (ignored by docs) |
 
-A documentation comment must be attached to the immediately following declaration. Blank lines between the comment and the declaration are allowed; non-blank content between them detaches the comment.
+A documentation comment belongs to the declaration directly below it. Only annotations such as `@side(server)` may stand in between; an empty line or any other line detaches the comment.
 
 ```lua
 --- Attached.
 function attached() end
 
---- Not attached - blank line and a regular comment between.
+--- Not attached - there is an empty line below.
 
-local _ = 1
+function detached() end
 
 --- Attached again.
 function attachedAgain() end
@@ -54,18 +55,22 @@ function attachedAgain() end
 | Tag                                  | Purpose                                                       |
 |--------------------------------------|---------------------------------------------------------------|
 | `@param <name> <description>`        | Document a parameter                                          |
-| `@param <name> <type> <description>` | Type-annotated param (overrides the inline type if present)   |
+| `@param <name> <type> <description>` | Type-annotated param (shown instead of the declared type)     |
 | `@return <description>`              | Document the return value                                     |
 | `@return <type> <description>`       | Type-annotated return                                         |
 | `@throws <description>`              | Document an error condition                                   |
 | `@see <ref>`                          | Cross-reference: another function, class, or URL              |
 | `@since <version>`                    | When this symbol was introduced                              |
-| `@deprecated [reason]`                | Mark as deprecated (also emits a warning at call sites)      |
+| `@deprecated [reason]`                | Mark as deprecated (struck through in completion)            |
 | `@example`                            | Followed by lines of example code (until next tag or end)    |
 | `@field <name> <type> <description>`  | Document a class / interface / struct field                 |
 | `@generic <T> <description>`          | Document a type parameter                                    |
 
 Unknown tags pass through verbatim into the generated docs - you can use whatever doc convention your project already follows.
+
+The text of a tag may go on in the next lines, until an empty line or the next tag. Code of an `@example` goes on until the next tag. Inside a code fence nothing is a tag.
+
+You rarely need a type in a tag, because the declared one is shown. The first word of the text counts as a type when it is a primitive such as `string`, a type expression such as `string[]`, `A | B` or `fun(x: number): string`, or a name the file declares, imports or uses in an annotation. So `@param who The person` has the text "The person", and `@param who Player The person` names the type `Player`.
 
 ---
 
@@ -104,13 +109,13 @@ class Point
 end
 ```
 
-Fields, methods, constructors, accessors, and the class itself all carry their own doc comments. Each shows up as a separate section in the generated docs.
+Fields, methods, constructors, accessors, operators, the members of an `extend` block, and the class itself all carry their own doc comments. Each shows up as a separate section in the generated docs.
 
 ---
 
 ## Module-level docs
 
-A `---` comment at the very top of a file (before any declaration) becomes the **module summary**:
+A `---` comment at the very top of a file becomes the **module summary**. Leave an empty line below it; directly above a declaration it documents that declaration instead. (A `local M = {}` below it stands for the module.)
 
 ```lua
 --- # Math utilities
@@ -130,7 +135,7 @@ Markdown formatting (headings, code fences, lists) is preserved in the generated
 ## Generating documentation
 
 ```bash
-nebra docs                      # → docs/<module>.md + docs/index.html
+nebra docs                      # → docs/index.md + docs/html/index.html
 nebra docs --out site/api       # custom output
 nebra docs --no-html            # markdown only
 nebra docs --no-md              # html only
@@ -139,34 +144,42 @@ nebra docs --no-md              # html only
 The generator:
 
 1. Compiles the project (the same pipeline as `nebra build`, but with docs collected as a side effect).
-2. For every exported declaration with a doc comment, emits a section in `<module>.md`.
+2. For every exported declaration, emits a section with its signature and its doc comment in `modules/<module>.md`.
 3. For HTML: builds an index page with a sidebar (one entry per module), plus one HTML file per module. Markdown is rendered to HTML using a built-in renderer (no external Pandoc or Marked needed).
 
 ```
 docs/
-├-- index.html               # site index with sidebar
-├-- style.css                # ships with the generator
-├-- math.md
-├-- math.html
-├-- strings.md
-└-- strings.html
+├-- index.md                 # list of modules
+├-- modules/
+│   ├-- math.md
+│   └-- utils/strings.md
+└-- html/
+    ├-- index.html           # site index with sidebar
+    ├-- assets/style.css     # ships with the generator
+    └-- modules/
+        ├-- math.html
+        └-- utils/strings.html
 ```
 
-The generated site is a static directory you can drop into GitHub Pages, Netlify, or any static host.
+`docs/html` is a static directory you can drop into GitHub Pages, Netlify, or any static host.
+
+A project with errors is not documented: the errors are printed and the command ends with exit code 1. A [types-only package](../advanced/configuration.md) is documented from its `.d.neb` files, with a page for every module they declare.
+
+With `generate_docs = true` in `nebra.toml`, every `nebra build` writes the same files to `docs/` in the output directory.
 
 ---
 
 ## Doc comments survive into `.d.neb`
 
-When `generate_declarations = true` (the default), the compiler emits a `<name>.d.neb` next to your output that other Nebra projects can `import` from. **Doc comments are preserved** on every declaration in the emitted file:
+When `generate_declarations = true` (the default), the compiler writes a `<name>.d.neb` into the output directory that other Nebra projects read when they `import` from the package. **Doc comments are preserved**, as they were written, on every declaration and every module in the emitted file:
 
 ```lua
--- generated: my-lib/index.d.neb
+-- generated: out/my-lib.d.neb
 declare module "my-lib"
     --- Returns the absolute value.
     ---
-    --- @param x The input
-    --- @return |x|
+    ---@param x The input
+    ---@return |x|
     function abs(x: number): number
 end
 ```
