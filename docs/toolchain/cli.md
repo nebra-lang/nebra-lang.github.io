@@ -12,7 +12,7 @@ The `nebra` binary is the only tool you need: compiler, runner, REPL, test runne
 nebra <command> [args]
 ```
 
-Run `nebra help` for a one-screen summary. The sections below are the complete reference.
+Run `nebra help` for a one-screen summary, and `nebra <command> --help` (or `-h`) for the arguments and flags of one command. The sections below are the complete reference.
 
 ---
 
@@ -156,7 +156,7 @@ nebra> greet("world")
 hi world
 ```
 
-The runtime persists across inputs - globals and top-level `function`s survive. Top-level `local`s do not (Lua semantics; use `name = ...` without `local` to get a global).
+The session persists across inputs: globals, `function`s, classes, enums, interfaces and extensions survive. A `local` and an `import` last for one input; use `name = ...` without `local` to get a global. In a project, its modules and packages can be imported.
 
 REPL commands (start with `:`):
 
@@ -165,10 +165,10 @@ REPL commands (start with `:`):
 | `:help`, `:h`    | Show inline help                              |
 | `:quit`, `:q`    | Exit (also `Ctrl+D`)                         |
 | `:clear`         | Clear the screen                              |
-| `:reset`         | Drop all globals (fresh runtime)              |
-| `:load <path>`   | Read a `.neb` file and evaluate it in-session |
+| `:reset`         | Drop everything defined so far, or an unfinished input |
+| `:load <path>`   | Run a `.neb` file in the session              |
 
-Multi-line input is detected automatically - the REPL keeps prompting (`...>`) until brackets and blocks balance. See [REPL](./repl.md) for details.
+Multi-line input is detected automatically - the REPL keeps prompting (`...>`) until every block, bracket and string is closed. See [REPL](./repl.md) for details.
 
 ---
 
@@ -178,31 +178,31 @@ Bundles the project into a **single self-contained native executable**. Embeds a
 
 | Flag             | Default                              | Description                                              |
 |------------------|--------------------------------------|----------------------------------------------------------|
-| `--out <path>`   | `./<name>` (`.exe` on Windows)       | Output binary path                                       |
+| `--out <path>`   | `./<name>` (`.exe` on Windows)       | Output binary path; its directory is created             |
 | `--name <s>`     | `config.Name` or entry basename       | Application name (also the AssemblyName)                 |
-| `--target <rid>` | current RID                          | .NET RID, e.g. `linux-arm64`, `win-x64`, `osx-arm64`     |
-| `--aot`          | off                                  | Use Native AOT (experimental - smaller binary, faster start; needs clang/lld on Linux, MSVC on Windows) |
-| `--keep-build`   | off                                  | Don't delete the temporary launcher project on success    |
+| `--target <rid>` | this machine                         | .NET RID, e.g. `linux-arm64`, `win-x64`, `osx-arm64`     |
+| `--aot`          | off                                  | Use Native AOT (experimental - smaller binary, faster start; needs clang/lld on Linux, MSVC on Windows, and the native Lua library next to the binary) |
+| `--keep-build`   | off                                  | Keep the temporary directory, also after a failure        |
 
 Bundle process (5 steps, all logged to stdout):
 
 1. Compile the project (same pipeline as `nebra build`).
 2. Scan `nebra_modules/` for native libraries (`.so`, `.dylib`, `.dll`) - fail if any are found (current Nebra can't ship them inside the binary).
-3. Generate a temporary `Launcher.csproj` that references `Nebra.Runtime.dll` (the embedded Lua wrapper), with every compiled `.lua` plus every pre-built `.lua` from `nebra_modules/` as embedded resources.
+3. Generate a temporary .NET project that references `Nebra.Runtime.dll` (the embedded Lua wrapper) and embeds every compiled `.lua` plus every `.lua` from `nebra_modules/`.
 4. Run `dotnet publish -c Release -r <rid>` with single-file self-contained settings.
-5. Copy the published binary to `--out`, chmod +x on Unix.
+5. Copy the published binary to `--out`.
 
 ```bash
 nebra compile                    # → ./my-app (~70 MB)
 nebra compile --out dist/server  # custom path
-nebra compile --aot              # smaller binary (~15 MB), needs native toolchain
+nebra compile --aot              # smaller binary (~8 MB), needs native toolchain
 ```
 
 See [Standalone Binaries](./native-binaries.md) for tuning and troubleshooting.
 
 ---
 
-## `nebra docs [args]`
+## `nebra docs`
 
 Generates documentation for the project's exported APIs from inline doc comments.
 
@@ -212,10 +212,10 @@ Generates documentation for the project's exported APIs from inline doc comments
 | `--no-html`      | off     | Skip the HTML site, keep only Markdown               |
 | `--no-md`        | off     | Skip Markdown, keep only the HTML site               |
 
-The generator reads LuaCATS-style triple-dash comments (`--- summary`, `---@param`, `---@return`) on exported declarations and produces one Markdown file per module + an HTML site index. See [Doc Comments](./doc-comments.md) for the comment syntax.
+The generator reads LuaCATS-style triple-dash comments (`--- summary`, `---@param`, `---@return`) on exported declarations and produces an index and one page per module, as Markdown in the output directory and as an HTML site in its `html/` directory. A project with errors is not documented; the exit code is 1 then. See [Doc Comments](./doc-comments.md) for the comment syntax.
 
 ```bash
-nebra docs                       # → docs/index.html + per-module .md
+nebra docs                       # → docs/index.md + docs/html/index.html
 nebra docs --out public/api      # custom dir
 nebra docs --no-html             # plain Markdown only
 ```
@@ -375,7 +375,7 @@ The server provides diagnostics, hover, go-to-definition, completion, signature 
 
 ## `nebra use [path]` / `nebra unuse`
 
-Forwards every call of `nebra` to another build, such as a local checkout of the compiler, until `nebra unuse`. The path may be a `nebra` executable, a `nebra.dll` or the directory a build put them in. `nebra use` without a path shows which build is in use. The language server your editor starts goes through it as well; `nebra upgrade` and `nebra check` always act on the installed version.
+Forwards every call of `nebra` to another build, such as a local checkout of the compiler, until `nebra unuse`. The path may be a `nebra` executable, a `nebra.dll` or the directory a build put them in; an executable has to answer `version` as Nebra does. `nebra use` without a path shows which build is in use. The language server your editor starts goes through it as well; `nebra upgrade` and `nebra check` always act on the installed version.
 
 ```bash
 nebra use ~/src/nebra/compiler/bin/Debug/net10.0
@@ -384,19 +384,56 @@ nebra unuse
 
 ---
 
+## `nebra migrate [dir]`
+
+Converts a project of the old `lux` toolchain, as Nebra was called before, in the current directory or in `dir`. It is not for plain Lua code.
+
+| Flag              | Effect                                                    |
+|-------------------|-----------------------------------------------------------|
+| `-n`, `--dry-run` | Report what would change without writing anything         |
+| `--no-backup`     | Skip the copy of the project in `.nebra-migrate-backup/`  |
+
+- `*.lux` becomes `*.neb`, `lux.toml` becomes `nebra.toml` and `lux.lock` becomes `nebra.lock`.
+- The names of these files, `lux_modules`, `lux:test`, `__lux*`, the environment variables of the tool such as `LUX_HOME`, and calls such as `lux build` are replaced in text files. In Lux, Lua, JavaScript, TypeScript and Python files, file names are only replaced in strings and comments, so a field `sensor.lux` stays. In other files, such as Markdown, every word that ends with `.lux` counts as a file name.
+- The output directory, `lux_modules/`, `node_modules/`, `bin/`, `obj/` and symbolic links are left alone. Links are listed, so you can check them.
+
+Nothing is changed when a file would be overwritten or an earlier backup is still there. Delete `lux_modules/` and run `nebra install` afterwards.
+
+---
+
+## `nebra check`
+
+Asks GitHub whether a newer release exists and prints both versions. It does not check your code; `nebra build` does.
+
+---
+
+## `nebra upgrade`
+
+Downloads the latest release for your platform, compares it with the checksum of the release, and replaces the installed `nebra`.
+
+| Flag            | Effect                                                             |
+|-----------------|--------------------------------------------------------------------|
+| `-f`, `--force` | Install the latest release even when it is not newer               |
+
+A `nebra` you built from the sources is not upgraded; update the sources instead. When the program cannot be replaced while it runs, a helper does it as soon as the command has ended.
+
+---
+
 ## `nebra version`
 
-Prints the Nebra compiler version (semver, three components).
+Prints the Nebra compiler version. `nebra --version` does the same.
 
 ```bash
 nebra version       # → nebra 0.X.Y
 ```
 
+In a terminal, `nebra version` and `nebra help` also tell you about a newer release. They ask GitHub at most once a day, and never when their output goes to a file or another program.
+
 ---
 
-## `nebra help`
+## `nebra help [command]`
 
-Prints a one-screen summary of every command + the most common flags. Detailed flags live in this document.
+Prints a one-screen summary of every command, or the arguments and flags of one. `nebra help build` and `nebra build --help` are the same.
 
 ---
 

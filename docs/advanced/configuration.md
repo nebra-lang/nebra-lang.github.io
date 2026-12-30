@@ -107,8 +107,8 @@ errors and source maps stay exact.
 
 ### `generate_docs` (bool, default `false`)
 
-When `true`, `nebra build` also runs the same emission step as `nebra docs`,
-producing a doc site next to the generated Lua. See
+When `true`, `nebra build` also writes what `nebra docs` does, as Markdown and
+HTML, to `docs/` in the output directory. See
 [Doc Comments](../toolchain/doc-comments.md) and [CLI Reference](../toolchain/cli.md).
 
 ### `generate_declarations` (bool, default `true`)
@@ -156,9 +156,10 @@ plugins. See [Annotations](./annotations.md) for the plugin format.
 ### `types_only` (bool, default `false`)
 
 Marks the project as a *types-only* package - it ships only
-`.d.neb` declarations and has no runnable source. `nebra build`, `compile`,
-`run` and `test` become graceful no-ops; `nebra docs` still works. Use this
-for type-shim packages (the moral equivalent of TypeScript's `@types/*`).
+`.d.neb` declarations and has no runnable source. `nebra build` only checks
+the declarations, `nebra docs` documents them, and `nebra test` and
+`nebra watch` have nothing to do. `nebra run` and `nebra compile` fail, as
+there is no code to run. Use this for type-shim packages (the moral equivalent of TypeScript's `@types/*`).
 
 ### `runtime_global` (string, optional)
 
@@ -327,7 +328,7 @@ The Nebra compiler ships with `.d.neb` declarations for the Lua standard
 library so you get types on `print`, `string.format`, `math.pi`, etc.
 out of the box.
 
-- **`enabled = false`** - suppress the *whole* embedded stdlib.
+- **`enabled = false`** - suppress all declarations of Lua's own library.
   Use this when targeting a sandboxed runtime that doesn't expose any
   standard Lua globals. You'll need to provide your own globals via
   `globals = [...]`.
@@ -337,6 +338,9 @@ out of the box.
       or top-level binding
     - dotted name (`"string.dump"`, `"math.pi"`) - removes a
       single member of a package
+
+  The libraries of the embedded runtime, such as `json`, `fs`, `http` and
+  `console`, can be named as well. `enabled = false` does not remove them.
 
 Useful when your target sandbox forbids specific Lua features (e.g.
 `string.dump`, `io.popen`, `os.execute`).
