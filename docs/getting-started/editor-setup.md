@@ -156,10 +156,15 @@ would say.
 | Completion | Scope-aware symbols, class and interface members, and primitive type names inside annotations. Where a value of a known type is expected (an annotated local, an argument, an assignment, a `return`, `==`, a `match` case, or a field or element of a table literal written for a known type), what fits comes first: the members of an expected enum, written as the [shorthand](../language/enums.md#member-shorthand), then the values and functions of that type |
 | Signature help | Parameter hints while you type a call, including overloads |
 | Go to definition | Across files and across packages, including into `.d.neb` declarations |
+<<<<<<< 96ba4b95ee4d340010f9826c11bedcf647c7b5d7
 | Find references | Whole-workspace symbol usage |
 | Go to type definition | From a value to the class, interface or enum it has as its type |
 | Go to implementation | From an interface, class or method to what implements, extends or overrides it |
 | Rename | Symbol-aware rename across the workspace. Names from the standard library, declaration files and installed packages cannot be renamed |
+=======
+| Find references | Every use in the whole workspace, of variables, functions, types and members, also under the name an import gives them |
+| Rename | Renames variables, functions, types, type parameters, labels and members in every file, see [below](#rename) |
+>>>>>>> 84abccf7707c030a1c1cdc51a1bd70c62bafdae1
 | Document symbols | Outline view and breadcrumb navigation |
 | Workspace symbols | Search for a declaration by name in the whole project |
 | Highlights | The other uses of the name under the cursor in the file |
@@ -199,6 +204,35 @@ for example, cannot be inlined into a loop, and `t.n` cannot be inlined past an 
 an action you expect is missing, that is usually the reason. They are not offered either while the file
 does not parse. An import nothing of which is used becomes `import "module"` when loading the module
 does something, such as printing or setting a global.
+
+### Rename
+
+A rename changes every place that has to change with it: the overrides of a method and the interface
+it implements, the keys of the tables written for an interface, the names in imports. The program
+means the same afterwards. The server compiles the renamed program before it answers, and where it
+cannot be sure of that it refuses and says why, for example:
+
+- the new name is a keyword, or it is taken where the name is used
+- the name belongs to a package, to the standard library or to a `declare`
+- the field is also read from a value of type `any`, or its name is used as a value with `keyof`
+- a file that mentions the name has syntax errors
+
+Two table types written out with the same fields, such as `{ x: number }` in two places, are one type,
+so their fields are renamed together. Names the program puts together at runtime, such as
+`t["na" .. "me"]`, and names in Lua files are not followed.
+
+### Compiling one file
+
+`Nebra: Compile this file` writes what `nebra build <file>` writes: the Lua of the file and of the
+modules it imports, below the output directory of the project. The text in the editor counts, also
+when it is not saved yet. A message names the file that was written, or the first error when there is
+one.
+
+### Mistakes in nebra.toml
+
+Mistakes in `nebra.toml` and in the files it `extends` are shown in the file, warnings about settings
+without an effect included. While a file cannot be used, the server goes on with the last
+configuration that worked.
 
 ## Other editors
 

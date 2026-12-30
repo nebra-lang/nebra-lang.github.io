@@ -383,6 +383,9 @@ Starts the Language Server Protocol server over stdio. Editors invoke this trans
 nebra lps          # blocks reading from stdin / writing to stdout
 ```
 
+It ends when the editor sends `exit`, closes the input or its process is gone, so a crashed editor
+leaves no server behind.
+
 The server provides diagnostics, hover, go-to-definition, completion, signature help, rename, find-references, document symbols, semantic tokens, and code actions ("Implement interface", "Auto-import", "Compile current file"). It reuses the compiler's `CheckPipeline` (full pipeline minus mangle/codegen) for fast incremental feedback.
 
 ---
