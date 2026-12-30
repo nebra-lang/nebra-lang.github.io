@@ -12,7 +12,7 @@ The `nebra` binary is the only tool you need: compiler, runner, REPL, test runne
 nebra <command> [args]
 ```
 
-Run `nebra help` for a one-screen summary. The sections below are the complete reference.
+Run `nebra help` for a one-screen summary, and `nebra <command> --help` (or `-h`) for the arguments and flags of one command. The sections below are the complete reference.
 
 ---
 
@@ -370,7 +370,7 @@ The server provides diagnostics, hover, go-to-definition, completion, signature 
 
 ## `nebra use [path]` / `nebra unuse`
 
-Forwards every call of `nebra` to another build, such as a local checkout of the compiler, until `nebra unuse`. The path may be a `nebra` executable, a `nebra.dll` or the directory a build put them in. `nebra use` without a path shows which build is in use. The language server your editor starts goes through it as well; `nebra upgrade` and `nebra check` always act on the installed version.
+Forwards every call of `nebra` to another build, such as a local checkout of the compiler, until `nebra unuse`. The path may be a `nebra` executable, a `nebra.dll` or the directory a build put them in; an executable has to answer `version` as Nebra does. `nebra use` without a path shows which build is in use. The language server your editor starts goes through it as well; `nebra upgrade` and `nebra check` always act on the installed version.
 
 ```bash
 nebra use ~/src/nebra/compiler/bin/Debug/net10.0
@@ -396,19 +396,39 @@ Nothing is changed when a file would be overwritten or an earlier backup is stil
 
 ---
 
+## `nebra check`
+
+Asks GitHub whether a newer release exists and prints both versions. It does not check your code; `nebra build` does.
+
+---
+
+## `nebra upgrade`
+
+Downloads the latest release for your platform, compares it with the checksum of the release, and replaces the installed `nebra`.
+
+| Flag            | Effect                                                             |
+|-----------------|--------------------------------------------------------------------|
+| `-f`, `--force` | Install the latest release even when it is not newer               |
+
+A `nebra` you built from the sources is not upgraded; update the sources instead. When the program cannot be replaced while it runs, a helper does it as soon as the command has ended.
+
+---
+
 ## `nebra version`
 
-Prints the Nebra compiler version (semver, three components).
+Prints the Nebra compiler version. `nebra --version` does the same.
 
 ```bash
 nebra version       # → nebra 0.X.Y
 ```
 
+In a terminal, `nebra version` and `nebra help` also tell you about a newer release. They ask GitHub at most once a day, and never when their output goes to a file or another program.
+
 ---
 
-## `nebra help`
+## `nebra help [command]`
 
-Prints a one-screen summary of every command + the most common flags. Detailed flags live in this document.
+Prints a one-screen summary of every command, or the arguments and flags of one. `nebra help build` and `nebra build --help` are the same.
 
 ---
 
