@@ -48,7 +48,7 @@ mode = "all"        # "all" (default) | "annotated" | "none"
 
 | Mode | What gets a descriptor | Use for |
 | --- | --- | --- |
-| `all` | Every class, interface, enum, top-level function and variable | The default. Everything is reflectable. |
+| `all` | Every class, interface, enum, top-level function and variable. Types [in a block or function](#types-in-blocks-and-functions) only when the program uses `reflect` | The default. Everything is reflectable. |
 | `annotated` | Only declarations carrying [`@reflectable`](#opting-in-with-reflectable) | Ship metadata for your plugin API only, nothing else. |
 | `none` | Nothing | Leave all metadata out of the output. |
 
@@ -122,6 +122,33 @@ the modules of a dependency are not checked, since its own build decides what it
 Renaming a declaration in the editor changes the texts that are its id as well. It refuses where the
 program puts such an id together, as in `reflect.get("main::" .. name)`. An id that comes from outside
 the program, such as one saved in a file, is yours to change.
+
+### Types in blocks and functions
+
+A class, interface or enum that a function or another block declares is recorded each time the block runs. Its id
+ends with the place of its name, so several of one name in a file stay apart: `main::Weapon@12:11` is the `Weapon` in line
+12, column 11 of `src/main.neb`. Such an id changes when the file does, so get to the entry with `reflect.Of` or `reflect.typeOf`
+instead of writing it down.
+
+```nebra
+local function weapon(damage: number)
+    class Weapon
+        damage: number = damage
+    end
+    print(reflect.Of(Weapon).ref == Weapon)     -- true
+    return new Weapon()
+end
+
+local light: any, heavy: any = weapon(1), weapon(9)
+print(#reflect.classes())                       -- 1
+print(reflect.create(reflect.typeOf(light)).damage, reflect.create(reflect.typeOf(heavy)).damage)    -- 1   9
+```
+
+The id stands for the declaration, not for a single run of it: the registry keeps the class or enum that was made last. `reflect.typeOf`
+of an instance and `reflect.Of` of the name still give an entry whose `ref` is their own class.
+
+In mode `all`, these types are left out of a program in which nothing uses `reflect`, a library for example. Mark one
+with `@reflectable` to have it recorded in any case.
 
 ---
 
@@ -355,6 +382,6 @@ end
 - **Interfaces are erased.** They have a descriptor (so you can read their shape
   and find implementors) but no `ref` - there is no runtime interface object.
 - **Only top-level functions and variables** are recorded, `local` ones included, but not those
-  nested inside function bodies.
+  nested inside function bodies. Classes, interfaces and enums are recorded [there as well](#types-in-blocks-and-functions).
 - **`mode = "none"` is safe to leave queries against.** Reflection calls still
   compile, and [return empty results](#stripping-reflection) when nothing is recorded.
