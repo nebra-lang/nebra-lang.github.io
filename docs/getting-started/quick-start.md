@@ -101,7 +101,7 @@ error[E2001]: expected 'string', but got 'number'
   |
 8 | print(greet(42))
   |       ^^^^^^^^^
-  = help: change the value to a 'string', adjust the annotation, or use 'as string' to assert the type
+  = help: write a value of type 'string', adjust the annotation, or use 'as string' to assert the type
 ```
 
 Nothing was written to `out/`. A failed build never emits partial output.
