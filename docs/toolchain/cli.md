@@ -253,7 +253,7 @@ nebra docs --no-html             # plain Markdown only
 
 ## `nebra install`
 
-Installs declared dependencies from `nebra.toml` into `nebra_modules/`. What [`nebra.lock`](./package-manager.md#the-lockfile-nebralock) pins stays at its commit, everything else is resolved from git and added to it.
+Installs declared dependencies from `nebra.toml` into `nebra_modules/`. What [`nebra.lock`](./package-manager.md#the-lockfile-nebralock) pins stays at its commit, everything else is resolved from git and added to it. `nebra_modules/` is added to the `.gitignore` of the project unless it is listed there, by every command that installs packages.
 
 | Flag                                        | Description                                                |
 |---------------------------------------------|------------------------------------------------------------|

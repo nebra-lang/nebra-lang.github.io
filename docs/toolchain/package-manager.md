@@ -129,7 +129,7 @@ Every command that changes packages does so completely or not at all: when a pac
 1. **Resolve** - every dependency that `nebra.lock` pins keeps its commit. The others are looked up: Registry names are looked up in the registry's index (cached for a day at `~/.nebra/cache/registry/index.json`, refresh with `nebra pm refresh-registry`).
 2. **Fetch** - repositories are cloned into a cache under `~/.nebra/cache/git/` and only updated when a dependency is not pinned yet or its commit is missing. `nebra pm prune` empties the cache.
 3. **Materialize** - each package is checked out into the **store** at `~/.nebra/store/<host>/<owner>/<repo>/<commit>/`, shared by every project.
-4. **Link** - the store directory is linked into `<project>/nebra_modules/<name>/`. On Linux/macOS this is a symlink; on Windows it's a junction (or a copy on filesystems that don't support junctions). A package whose [scripts](#lifecycle-scripts) run is copied.
+4. **Link** - the store directory is linked into `<project>/nebra_modules/<name>/`. On Linux/macOS this is a symlink; on Windows it's a junction (or a copy on filesystems that don't support junctions). A package whose [scripts](#lifecycle-scripts) run is copied. `nebra_modules/` holds nothing that belongs into source control, so a line for it is added to the `.gitignore` next to `nebra.toml`, which is created when there is none. A file that lists the directory already stays as it is.
 5. **Transitive resolve** - the freshly installed package's own `nebra.toml` is read; its `[dependencies]` are processed the same way. There is one version per name.
 
 Output:
