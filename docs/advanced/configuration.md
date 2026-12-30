@@ -372,7 +372,7 @@ auto_imports_emit = true       # default true
     [inside of a function](../language/modules.md#import-inside-of-a-function)
     may even name a module of this list.
   - A module that does not exist is an error, and so are two modules
-    with the same name.
+    with the same name. The same module written twice counts once.
 - **`auto_imports_emit`** - set to `false` when the host loads those
   modules itself. The names are known to the compiler then, in the
   modules named above and those they need as well, but no import is
