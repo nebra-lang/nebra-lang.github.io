@@ -104,15 +104,16 @@ shipping to environments that load source at runtime.
 
 ### `generate_docs` (bool, default `false`)
 
-When `true`, `nebra build` also runs the same emission step as `nebra docs`,
-producing a doc site next to the generated Lua. See
+When `true`, `nebra build` also writes what `nebra docs` does, as Markdown and
+HTML, to `docs/` in the output directory. See
 [Doc Comments](../toolchain/doc-comments.md) and [CLI Reference](../toolchain/cli.md).
 
 ### `generate_declarations` (bool, default `true`)
 
-When `true`, `nebra build` also emits `.d.neb` declaration files alongside
-each compiled module so downstream consumers can type-check against this
-project without re-reading the source.
+When `true`, `nebra build` also writes one `<name>.d.neb` to the output
+directory (`index.d.neb` for a project without a `name`). It declares every
+module with exports, so downstream consumers can type-check against this
+project without its source. Nothing is written when no module exports anything.
 
 ### `source_maps` (bool, default `false`)
 
@@ -151,9 +152,10 @@ plugins. See [Annotations](./annotations.md) for the plugin format.
 ### `types_only` (bool, default `false`)
 
 Marks the project as a *types-only* package - it ships only
-`.d.neb` declarations and has no runnable source. `nebra build`, `compile`,
-`run` and `test` become graceful no-ops; `nebra docs` still works. Use this
-for type-shim packages (the moral equivalent of TypeScript's `@types/*`).
+`.d.neb` declarations and has no runnable source. `nebra build` only checks
+the declarations, `nebra docs` documents them, and `nebra test` and
+`nebra watch` have nothing to do. `nebra run` and `nebra compile` fail, as
+there is no code to run. Use this for type-shim packages (the moral equivalent of TypeScript's `@types/*`).
 
 ### `runtime_global` (string, optional)
 

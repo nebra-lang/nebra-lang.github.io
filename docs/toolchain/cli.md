@@ -197,7 +197,7 @@ See [Standalone Binaries](./native-binaries.md) for tuning and troubleshooting.
 
 ---
 
-## `nebra docs [args]`
+## `nebra docs`
 
 Generates documentation for the project's exported APIs from inline doc comments.
 
@@ -207,10 +207,10 @@ Generates documentation for the project's exported APIs from inline doc comments
 | `--no-html`      | off     | Skip the HTML site, keep only Markdown               |
 | `--no-md`        | off     | Skip Markdown, keep only the HTML site               |
 
-The generator reads LuaCATS-style triple-dash comments (`--- summary`, `---@param`, `---@return`) on exported declarations and produces one Markdown file per module + an HTML site index. See [Doc Comments](./doc-comments.md) for the comment syntax.
+The generator reads LuaCATS-style triple-dash comments (`--- summary`, `---@param`, `---@return`) on exported declarations and produces an index and one page per module, as Markdown in the output directory and as an HTML site in its `html/` directory. A project with errors is not documented; the exit code is 1 then. See [Doc Comments](./doc-comments.md) for the comment syntax.
 
 ```bash
-nebra docs                       # → docs/index.html + per-module .md
+nebra docs                       # → docs/index.md + docs/html/index.html
 nebra docs --out public/api      # custom dir
 nebra docs --no-html             # plain Markdown only
 ```
