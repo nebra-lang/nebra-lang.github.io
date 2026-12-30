@@ -14,6 +14,8 @@ nebra <command> [args]
 
 Run `nebra help` for a one-screen summary, and `nebra <command> --help` (or `-h`) for the arguments and flags of one command. The sections below are the complete reference.
 
+Commands that work on a project find it from anywhere inside of it: they look for `nebra.toml` in the current directory and then in the directories above. Paths you type stay relative to where you are, everything the project configures is relative to its `nebra.toml`. A flag or argument a command does not know is an error.
+
 ---
 
 ## `nebra init`
@@ -41,7 +43,9 @@ Scaffolds a project from a template. The spec can be:
 - A GitHub shortcut: `gh:owner/template`, `github:owner/template@v1`
 - A direct URL to a `setup.neb` file that handles prompting and file generation
 - A local `setup.neb` or `setup.lua`, such as one you are writing, run as a downloaded one would be
-- A local template directory, copied or set up through its own `setup.neb` / `setup.lua`
+- A local template directory, copied or set up through its own `setup.neb` / `setup.lua`. A copy leaves out `.git`, `nebra_modules` and the `out` at the root of the template
+
+A `setup.neb` can import modules that lie next to it.
 
 | Flag           | Description                                              |
 |----------------|----------------------------------------------------------|
@@ -63,7 +67,9 @@ Compiles the project (no args) or specific `.neb` files (with args).
 
 **Project mode** - reads `nebra.toml`, scans `<source>/**/*.neb`, writes `<output>/**/*.lua`. The configured `entry`, `target`, code section, mangle section, and rules section all apply.
 
-**File mode** - compile the given files plus an optional `nebra.toml` (auto-detected). Output lands in the project's `<output>` dir (or `out/` if no config). Useful for one-off compilation.
+**File mode** - compiles the given files and the modules they import with the settings of the project they belong to: the nearest `nebra.toml` at or above the directory the files share, or the one you name. Output lands in that project's `<output>` dir, laid out as in a build of the project. Files that belong to no project are compiled with the defaults into `out/` of the current directory. File mode runs no `[scripts]`, keeps the files of earlier builds and writes no `.d.neb` for a project, because it only sees a part of it.
+
+A file that does not exist, a configuration that cannot be read and an [asset](../advanced/configuration.md#assets-table-optional) that is missing are errors, and nothing is written.
 
 ```bash
 nebra build                          # project mode
@@ -72,7 +78,7 @@ nebra build nebra.toml src/main.neb    # explicit config
 nebra build --no-clean               # keep files from earlier builds in the output directory
 ```
 
-Pre/post-build scripts from `[scripts]` run before/after compilation.
+Pre/post-build scripts from `[scripts]` run before/after the compilation of a project.
 
 ---
 
@@ -101,7 +107,9 @@ nebra watch --debounce 150   # shorten the debounce window (ms, default 300)
 
 Compiles **and** executes via the embedded Lua 5.4 interpreter (KeraLua). State on the target machine is irrelevant - the binary brings its own Lua.
 
-Same file vs project mode as `nebra build`. Everything after `--` is passed to the running script as the global `arg`, a `string[]` that is empty without arguments. Its first element is `arg[0]`, or `arg[1]` with `index_base = 1`.
+Same file vs project mode as `nebra build`. In project mode the program is the project's `entry`; in file mode it is the file you name, or the one called `main.neb`, `index.neb` or `init.neb` when you name several. Everything after `--` is passed to the running script as the global `arg`, a `string[]` that is empty without arguments. Its first element is `arg[0]`, or `arg[1]` with `index_base = 1`.
+
+The program runs in the directory you start `nebra run` in, so relative paths in its arguments mean what you expect.
 
 ```bash
 nebra run                       # project mode, entry from nebra.toml
@@ -224,15 +232,15 @@ nebra docs --no-html             # plain Markdown only
 
 ## `nebra install`
 
-Installs declared dependencies from `nebra.toml` into `nebra_modules/`. Reads `nebra.lock` if present, otherwise resolves fresh from git.
+Installs declared dependencies from `nebra.toml` into `nebra_modules/`. What [`nebra.lock`](./package-manager.md#the-lockfile-nebralock) pins stays at its commit, everything else is resolved from git and added to it.
 
 | Flag                                        | Description                                                |
 |---------------------------------------------|------------------------------------------------------------|
-| `--frozen`                                  | Require an up-to-date `nebra.lock`; error on drift           |
-| `--offline`                                 | Only use the local git cache; never fetch                  |
+| `--frozen`                                  | Install exactly what `nebra.lock` pins; an error when it is missing, broken or out of date |
+| `--offline`                                 | Only use the store and the local caches; never fetch       |
 | `--no-dev`, `--production`                  | Skip `[dev_dependencies]`                                  |
 | `--no-cache`                                | Bypass the registry cache for alias resolution             |
-| `--allow-scripts`                           | Allow `[scripts] install` / `postinstall` to run           |
+| `--allow-scripts`                           | Allow `pre_install` / `post_install` of the packages to run |
 | `--allow-scripts=pkg1,pkg2`                 | Allow scripts only for the named packages                  |
 
 ```bash
@@ -253,7 +261,7 @@ Spec formats:
 - `name[@range]`: an unscoped name the registry still knows, such as `nanos-world`
 - `github:owner/repo[@ref]`: `github:DasDarki/nebra-strings@v1.2.0`
 - `gh:owner/repo[@ref]`: shorthand for the above
-- `https://...`: any git URL, optional `#ref` suffix
+- `https://...` or `git@host:owner/repo.git`: any git URL, optional `#ref` suffix
 - `file:../local-path`: link a local checkout
 
 | Flag                                        | Description                                                |
@@ -262,6 +270,8 @@ Spec formats:
 | `--peer`                                    | Add to `[peer_dependencies]`                               |
 | `--no-cache`                                | Bypass the registry cache                                  |
 | `--allow-scripts[=names]`                   | Allow lifecycle scripts (all, or comma-separated names)    |
+
+When the package cannot be installed, `nebra.toml` stays as it was.
 
 ```bash
 nebra add @nebra-lang/nanos-world
@@ -274,7 +284,7 @@ nebra add file:../my-utils
 
 ## `nebra remove <name>`
 
-Removes a dependency from `nebra.toml` and deletes it from `nebra_modules/`. Also unlinks transitive deps that no other package references.
+Removes a dependency from `nebra.toml` and deletes it from `nebra_modules/`. Also unlinks transitive deps that no other package references. The name is the one in `nebra.toml`, or what the package was added as.
 
 ```bash
 nebra remove cool-lib
@@ -293,16 +303,16 @@ nebra pm prune github:nebra-lang/nanos-world-types        # wipe one repo's bare
 
 `nebra pm prune` (no args) removes `~/.nebra/cache/git`, `~/.nebra/store` and `~/.nebra/tmp`. With a git spec it removes only that repo's bare clone and every commit snapshot of it.
 
-## `nebra pm update [<name>]`
+## `nebra pm update [<name>...]`
 
-Re-resolves dependencies against origin and rewrites the lockfile. The bare clone is `git fetch`'d on every invocation, so any floating ref (default branch, semver range, mutable tag) picks up new commits. Pinned exact-commit specs end up at the same SHA.
+Resolves dependencies again against origin and rewrites the lockfile. Any floating ref (default branch, semver range, moved tag) picks up new commits. Specs with an exact commit stay where they are.
 
 ```bash
 nebra pm update                          # re-resolve every dep
 nebra pm update nanos-world-types        # re-resolve just one
 ```
 
-`pm update` (no args) wipes the entire lockfile and re-resolves; `pm update <name>` drops only the named entry. Either way the install step that follows re-extracts snapshots and re-links `nebra_modules/`. For *cache-corruption* scenarios (mis-named ref, force-pushed branch overwriting the bare clone), reach for `nebra pm prune` instead.
+Without a name everything is resolved again, which also replaces a lockfile that cannot be read. With names, all other packages stay at their pinned commits. The lockfile is only written when that succeeds.
 
 ## `nebra pm refresh-registry`
 
@@ -330,7 +340,7 @@ nebra publish                      # @<your account>/<name>
 nebra publish --scope my-org       # @my-org/<name>
 ```
 
-The request is sent as an issue to the registry through your GitHub login, and the command waits for its answer. The login is the first of: `GITHUB_TOKEN` or `GH_TOKEN`, [`nebra login`](#nebra-login--logout--whoami), the GitHub CLI's `gh auth login`. Without one it opens the prepared issue in your browser. A scope belongs to the GitHub accounts that own it: the first package published to `@name` claims it for the account or organization of that name. For an organization, publish either as a *public* member, or from one of the organization's repositories whose `nebra.toml` names the package with the scope, such as `name = "@my-org/core"`; that works for private members as well.
+The request is sent as an issue to the registry through your GitHub login, and the command waits for its answer. The login is the first of: `GITHUB_TOKEN` or `GH_TOKEN`, [`nebra login`](#nebra-login--logout--whoami), the GitHub CLI's `gh auth login`. Without one it opens the prepared issue in your browser and exits with 1, because nothing is published until you submit it there. A scope belongs to the GitHub accounts that own it: the first package published to `@name` claims it for the account or organization of that name. For an organization, publish either as a *public* member, or from one of the organization's repositories whose `nebra.toml` names the package with the scope, such as `name = "@my-org/core"`; that works for private members as well.
 
 ## `nebra unpublish [<package>]`
 
