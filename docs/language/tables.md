@@ -59,7 +59,11 @@ local ops = {
     end,
 }
 
--- exactly equivalent to
+```
+
+is the same as
+
+```nebra
 local ops = {
     add = function(a: number, b: number): number
         return a + b
@@ -73,9 +77,9 @@ local ops = {
 `async` works the same way:
 
 ```nebra
-local io = {
-    async function read(path: string): string
-        return await fs.readFile(path)
+local store = {
+    async function read(key: string): string
+        return await fetchValue(key)
     end,
 }
 ```

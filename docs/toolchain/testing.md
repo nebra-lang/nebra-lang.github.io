@@ -21,7 +21,7 @@ nebra test --quiet           # suppress per-test output
 
 A test file is any `.neb` source that calls `test(...)` (and optionally `describe(...)`) at the top level. The framework is imported from the magic module `"nebra:test"`:
 
-```lua
+```nebra
 -- tests/math_test.neb
 import { describe, test, expect } from "nebra:test"
 
@@ -52,7 +52,7 @@ The `nebra:test` module is resolved by the runtime - the consuming code doesn't 
 
 ### Test registration
 
-```lua
+```nebra
 test(name: string, fn: () -> nil): nil          -- alias: it(...)
 describe(name: string, fn: () -> nil): nil      -- group tests with a prefix
 beforeEach(fn: () -> nil): nil                  -- run before each test in scope
@@ -66,7 +66,7 @@ Tests register **and run eagerly** at module load time - there is no "collect fi
 
 ### Assertion API (`expect`)
 
-```lua
+```nebra
 expect(value):
     toBe(other)                       -- ==
     toEqual(other)                    -- deep equality (recurses into tables,
@@ -204,7 +204,7 @@ So `nebra test` is CI-friendly without further configuration.
 
 Hooks defined inside a `describe` block apply only to tests in that block (and its nested blocks). Hooks defined at the file top level apply to every test in the file.
 
-```lua
+```nebra
 describe("Database tests", function(): nil
     local conn: any
 

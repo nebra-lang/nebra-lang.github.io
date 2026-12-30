@@ -18,7 +18,7 @@ keeping the metadata in the compiler, Nebra **emits** it: the compiler writes ty
 descriptors into a global registry (`_G.__nebra_reflect`) as part of the output Lua,
 and the `reflect` library reads that registry back at runtime.
 
-```lua
+```nebra
 class Weapon
     name: string
     damage: number
@@ -60,7 +60,7 @@ optimizations, not the norm.
 
 In `annotated` mode a declaration is only recorded if it is marked:
 
-```lua
+```nebra
 @reflectable
 class Plugin
     -- recorded
@@ -115,7 +115,7 @@ the modules of a dependency are not checked, since its own build decides what it
 `reflect.Of` is a **compiler intrinsic**. It resolves using the *static* type of
 its argument, decided at compile time:
 
-```lua
+```nebra
 reflect.Of(sword)     -- sword: Weapon  -> the Weapon ClassInfo
 reflect.Of(Weapon)    -- a type name    -> the Weapon ClassInfo
 reflect.Of(3.14)      -- a primitive    -> { kind = "primitive", name = "number" }
@@ -130,7 +130,7 @@ to a constant `reflect.get("id")` at compile time - there is no runtime search.
 Where `Of` uses the compile-time type, `typeOf` inspects the *actual* value at
 runtime via its metatable stamp:
 
-```lua
+```nebra
 local w: any = makeSomething()
 print(reflect.typeOf(w).name)   -- the real class/enum name, or the primitive kind
 ```
@@ -142,7 +142,7 @@ value.
 
 ### `reflect.get(id)` - look up by id
 
-```lua
+```nebra
 local info = reflect.get("main::Weapon")
 ```
 
@@ -152,7 +152,7 @@ Returns the registry entry for the id, or `nil` if unknown (or reflection is off
 
 Each returns a typed array of the matching descriptors:
 
-```lua
+```nebra
 reflect.classes()     -- ClassInfo[]
 reflect.interfaces()  -- InterfaceInfo[]
 reflect.enums()       -- EnumInfo[]
@@ -167,7 +167,7 @@ Every descriptor except an interface carries a live `ref` back to the real
 runtime object. `reflect.create` and `reflect.invoke` are convenience wrappers
 over it:
 
-```lua
+```nebra
 local info = reflect.get("main::Weapon")
 local dagger = reflect.create(info, "Dagger", 7)   -- info.ref.new("Dagger", 7)
 print(dagger:attack("goblin"))                     -- 7
@@ -179,7 +179,7 @@ print(reflect.invoke(fn, "world"))                 -- fn.ref("world") -> "hello 
 A variable's `ref` is a **getter closure** - call it to read the variable's
 current value:
 
-```lua
+```nebra
 local v = reflect.get("main::player")
 print(v.ref())   -- current value of `player`
 ```
@@ -188,7 +188,7 @@ print(v.ref())   -- current value of `player`
 
 Every class whose `interfaces` list contains the given interface id:
 
-```lua
+```nebra
 for _, c in ipairs(reflect.implementorsOf("main::Usable")) do
     print(c.name)   -- classes that `implements Usable`
 end
@@ -199,7 +199,7 @@ end
 Annotations are compile-time, but Nebra preserves them in the registry in a
 simplified, runtime-readable form (`{ name, args }`):
 
-```lua
+```nebra
 local info = reflect.get("main::Plugin")
 if reflect.hasAnnotation(info, "route") then
     local a = reflect.annotation(info, "route")
@@ -240,7 +240,7 @@ fully typed:
 
 ## A worked example
 
-```lua
+```nebra
 enum Rarity
     Common
     Rare
@@ -294,7 +294,7 @@ print(reflect.implementorsOf("main::Usable")[0].name)       -- Weapon
 
 Iterating the whole program is just as direct:
 
-```lua
+```nebra
 for _, c in ipairs(reflect.classes()) do
     print(c.name)
     for _, f in ipairs(c.fields) do

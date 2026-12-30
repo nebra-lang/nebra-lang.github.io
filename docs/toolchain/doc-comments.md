@@ -12,7 +12,7 @@ Nebra's documentation syntax is **LuaCATS-compatible**: triple-dash line comment
 2. **`.d.neb` generation** - comments propagate into the generated declaration file when `generate_declarations = true`.
 3. **Doc site generation** - `nebra docs` reads them to produce Markdown + an HTML site for your project's public API.
 
-```lua
+```nebra
 --- Returns a greeting for the given name.
 ---
 --- @param name The person to greet
@@ -36,7 +36,7 @@ end
 
 A documentation comment belongs to the declaration directly below it. Only annotations such as `@side(server)` may stand in between; an empty line or any other line detaches the comment.
 
-```lua
+```nebra
 --- Attached.
 function attached() end
 
@@ -76,7 +76,7 @@ You rarely need a type in a tag, because the declared one is shown. The first wo
 
 ## Documenting classes, interfaces, enums
 
-```lua
+```nebra
 --- A 2D point in Cartesian coordinates.
 ---
 --- @since 1.0
@@ -117,7 +117,7 @@ Fields, methods, constructors, accessors, operators, the members of an `extend` 
 
 A `---` comment at the very top of a file becomes the **module summary**. Leave an empty line below it; directly above a declaration it documents that declaration instead. (A `local M = {}` below it stands for the module.)
 
-```lua
+```nebra
 --- # Math utilities
 ---
 --- Small, fast 2D math helpers. Designed for use in tight inner loops - no
@@ -173,7 +173,7 @@ With `generate_docs = true` in `nebra.toml`, every `nebra build` writes the same
 
 When `generate_declarations = true` (the default), the compiler writes a `<name>.d.neb` into the output directory that other Nebra projects read when they `import` from the package. **Doc comments are preserved**, as they were written, on every declaration and every module in the emitted file:
 
-```lua
+```nebra
 -- generated: out/my-lib.d.neb
 declare module "my-lib"
     --- Returns the absolute value.

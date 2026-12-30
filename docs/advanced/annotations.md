@@ -8,7 +8,7 @@ description: "Compile-time IR rewriting with builtin annotations and your own an
 
 Annotations are compile-time metadata that can **rewrite the IR**. They are Nebra's answer to decorators (TypeScript / Python), attributes (C#), and macros (Rust): a way to attach behavior to declarations without changing the call sites.
 
-```lua
+```nebra
 @log("starting work")
 function work()
     -- ...
@@ -23,7 +23,7 @@ When the compiler meets `@log`, it looks up the annotation file named `log`, han
 
 An annotation is a `.neb` file of its own. The file name is the annotation's name, so `annotations/log.neb` defines `@log`. It exports two things: an `annotation` table describing where it may be used and which arguments it takes, and an `apply` function.
 
-```lua
+```nebra
 -- annotations/log.neb
 export local annotation = {
     targets = { "Function", "ClassMethod" },
@@ -71,14 +71,14 @@ Installed dependencies contribute their annotations automatically.
 
 An annotation file can import other `.neb` files, so annotations can share code:
 
-```lua
+```nebra
 -- annotations/util/naming.neb
 export function toSnakeCase(name: string): string
     return string.lower((string.gsub(name, "(%l)(%u)", "%1_%2")))
 end
 ```
 
-```lua
+```nebra
 -- annotations/Table.neb
 import { toSnakeCase } from "./util/naming"
 
@@ -97,7 +97,7 @@ The imported modules are compiled together with the annotation and bundled into 
 
 Positional and named arguments both work:
 
-```lua
+```nebra
 @log("work")              -- positional, bound in the order of `params`
 @log(message = "work")    -- named
 @log                       -- no arguments
@@ -140,7 +140,7 @@ Annotations run before names and types are resolved. A type written by name, suc
 
 A declaration's own annotations run before those of its members. A class annotation sees its fields and methods as they are written, including their annotations:
 
-```lua
+```nebra
 export function apply(target, args)
     for _, field in ipairs(target.fields) do
         for _, marker in ipairs(field.annotations or {}) do
@@ -217,7 +217,7 @@ A small set of annotations is recognised directly by the compiler. They don't go
 
   Example: nanos world creates a subclass with `Prop.Inherit("Name")`. The `nanos-world-types` package writes `@overrideInherit("$base.Inherit($name)")` on `Entity`, so a plain `extends` is all it takes:
 
-  ```lua
+  ```nebra
   -- source
   class Crate extends Prop
       constructor(location: Vector)
@@ -247,7 +247,7 @@ A small set of annotations is recognised directly by the compiler. They don't go
 
   The host keeps the metatable of its objects, so such a class cannot declare accessors or `operator ()`. `operator []` and `operator []=` need a method of the host to be called through, named by the arguments `index` and `newindex`:
 
-  ```lua
+  ```nebra
   @overrideInherit("$base.Inherit($name)", index = "index", newindex = "newindex")
   declare class Entity
   ```
@@ -259,7 +259,7 @@ A small set of annotations is recognised directly by the compiler. They don't go
 
   The value is evaluated once, even when the template uses it several times. The `nanos-world-types` package uses it to test through `IsA`:
 
-  ```lua
+  ```nebra
   @overrideIs('(type($value) == "table" or type($value) == "userdata") and $value.IsA ~= nil and $value:IsA($class)')
   declare class Entity
   ```

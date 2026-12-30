@@ -63,10 +63,10 @@ description: "Arithmetic, comparison, logical, bitwise, increment and decrement,
 When `alt_boolean_operators = true` in config:
 
 ```nebra
-a && b        -- same as: a and b
-a || b        -- same as: a or b
-!a            -- same as: not a
-a != b        -- same as: a ~= b
+print(a && b)        -- same as: a and b
+print(a || b)        -- same as: a or b
+print(!a)            -- same as: not a
+print(a != b)        -- same as: a ~= b
 ```
 
 These compile directly to their Lua equivalents.
@@ -191,10 +191,10 @@ local msg = "Hello" + " " + "World"  -- compiles to .. in Lua
 Returns a string describing the runtime type of a value. For classes and enums the returned string is the declared name; for primitives it matches Lua's `type()` result.
 
 ```nebra
-typeof 42            -- "number"
-typeof "hi"          -- "string"
-typeof myDog         -- "Dog"
-typeof Colors.Red    -- "Colors" (when static type is known as enum)
+print(typeof 42)            -- "number"
+print(typeof "hi")          -- "string"
+print(typeof myDog)         -- "Dog"
+print(typeof Colors.Red)    -- "Colors" (when static type is known as enum)
 ```
 
 When the static type is known at compile time (class or enum), the name is inlined as a string literal. Otherwise a runtime helper walks the metatable chain for a `__name` marker and falls back to `type()`.
