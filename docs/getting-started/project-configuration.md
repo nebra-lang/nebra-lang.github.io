@@ -81,7 +81,7 @@ and code options still apply.
 ```bash
 nebra run                  # compile the project and execute `entry`
 nebra run src/scratch.neb  # compile and run one file, output goes to a temp dir
-nebra run -- alpha beta    # forward arguments to the script via the global `arg` table
+nebra run -- alpha beta    # forward arguments to the script via the global `arg`, a `string[]`
 ```
 
 `nebra run` uses the Lua 5.4 interpreter embedded in the `nebra` binary, so it works on a machine with

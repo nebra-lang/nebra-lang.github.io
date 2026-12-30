@@ -80,8 +80,11 @@ Pre/post-build scripts from `[scripts]` run before/after compilation.
 
 Watches `<source>/` recursively and recompiles the whole project whenever a `*.neb` file
 is created, changed, deleted, or renamed. File-system events are debounced so a burst of
-saves triggers a single rebuild. Compile errors are printed and the watcher keeps running;
-press `Ctrl+C` (or send `SIGTERM`) to stop.
+saves triggers a single rebuild. A directory moved or unpacked into the sources counts as well.
+Compile errors are printed and the watcher keeps running; press `Ctrl+C` (or send `SIGTERM`) to stop.
+
+When a source file is deleted or renamed, the next successful rebuild removes the output it had.
+Everything else in the output directory stays, also what a build script wrote there.
 
 Unlike `nebra build`, the watch loop does **not** run `[scripts]` pre/post-build hooks - it
 only recompiles, so side-effecting hooks don't fire on every save. Each rebuild reloads
@@ -98,7 +101,7 @@ nebra watch --debounce 150   # shorten the debounce window (ms, default 300)
 
 Compiles **and** executes via the embedded Lua 5.4 interpreter (KeraLua). State on the target machine is irrelevant - the binary brings its own Lua.
 
-Same file vs project mode as `nebra build`. Everything after `--` is passed to the running Lua script as the global `arg` table.
+Same file vs project mode as `nebra build`. Everything after `--` is passed to the running script as the global `arg`, a `string[]` that is empty without arguments. Its first element is `arg[0]`, or `arg[1]` with `index_base = 1`.
 
 ```bash
 nebra run                       # project mode, entry from nebra.toml
@@ -107,7 +110,9 @@ nebra run -- --verbose foo bar  # forward args to script
 nebra run src/script.neb        # one-off file
 ```
 
-The `package.path` is augmented with the compiled output dir and `nebra_modules/`, so cross-module requires Just Work. Exit code mirrors the Lua chunk's success.
+The `package.path` is augmented with the compiled output dir and `nebra_modules/`, so cross-module requires Just Work. Exit code mirrors the Lua chunk's success, or is the one given to `os.exit`.
+
+In project mode the output is written to `output` like a build does it, but nothing is removed there and no `[scripts]` run.
 
 ---
 
@@ -121,7 +126,7 @@ Discovers and runs unit / integration tests.
 
 A directory with its own `nebra.toml` inside a test directory is a separate project and is skipped, and directory links, hidden directories and `nebra_modules/` are never entered.
 
-The optional `[filter]` argument matches against the full test name (substring; case-sensitive). Only matching tests run; the others are skipped silently.
+The optional `[filter]` argument matches against the full test name (substring; case-sensitive). Only matching tests run; the others are left out silently. A filter that matches nothing is a failure.
 
 | Flag             | Description                                  |
 |------------------|----------------------------------------------|
@@ -133,7 +138,7 @@ nebra test "match"          # only tests whose name contains "match"
 nebra test --quiet
 ```
 
-Exit code is 0 on all-pass, 1 on any failure or compile error. See [Testing](./testing.md) for the assertion API and `describe`/`test` semantics.
+Exit code is 0 on all-pass, 1 on any failure or compile error and when there was no test to run. See [Testing](./testing.md) for the assertion API and `describe`/`test` semantics.
 
 ---
 
