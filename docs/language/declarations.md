@@ -107,6 +107,13 @@ import { connect, timeout } from "connection"
 connect("localhost"):close()
 ```
 
+The build does not copy the Lua file. List it in [`[assets]`](../advanced/configuration.md#assets-table-optional), so that it is in the output directory where `require("connection")` looks for it:
+
+```toml title="nebra.toml"
+[assets]
+"src/connection.lua" = "connection.lua"
+```
+
 ## Declaring Enums
 
 ```nebra
@@ -224,15 +231,42 @@ declare module "game/entities"
 end
 ```
 
-Methods a module adds to other types are declared with `extend`. They are available once the module is imported:
+[Extensions](classes.md#extensions) a module exports are declared with `extend`. They are available once the module is imported:
 
 ```nebra
 declare module "game/text"
     extend string
         function shout(times: number = 1): string
+        get size(): number
     end
 end
 ```
+
+A use such as `name:shout(2)` calls a function of the module with `name` as its first argument. A module written in Nebra exports it by itself. Lua written by hand has to export it as `__ext_`, the type and the name of the member, with `get_` before the name of a getter:
+
+```lua title="game/text.lua"
+return {
+    __ext_PrimitiveString_shout = function(text, times) return text:upper():rep(times or 1) end,
+    __ext_PrimitiveString_get_size = function(text) return #text end,
+}
+```
+
+The type is `PrimitiveString`, `PrimitiveNumber` or `PrimitiveBool` for `string`, `number` and `boolean`. For any other type and for operators, the Lua generated for a use shows the name.
+
+### Methods Added to `string`
+
+Existing Lua adds a method to all strings with `function string.shout(text, times)`. Lua finds it without an extension, so declare it as a [member of the library](#adding-to-a-declared-interface), with the string as its first parameter:
+
+```nebra
+declare module "game/text"
+end
+
+declare interface StringLib
+    function shout(text: string, times: number = 1): string
+end
+```
+
+After `import "game/text"`, both `("a"):shout(2)` and `string.shout("a", 2)` work. The declaration counts in the whole project, so import the module before the first use.
 
 ## Auto-Generation
 

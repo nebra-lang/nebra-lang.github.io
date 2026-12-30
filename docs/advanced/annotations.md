@@ -242,7 +242,7 @@ The global `ir` builds new nodes without bookkeeping node ids:
 | `ir.exprStmt(expr)`, `ir.returnStmt(values)` | Statements |
 | `ir.param(name, opts)`, `ir.functionDef(params, body, returnStmt)` | Parameters and anonymous functions |
 | `ir.varargExpr()`, `ir.varargMethodCallClosure(object, method)` | `...` and a closure forwarding it |
-| `ir.annotation(name, args)` | An annotation, such as a marker for another annotation or for reflection. It is kept, but not run on the target it is added to. [Generated declarations](../language/declarations.md#generated-declarations) leave it out |
+| `ir.annotation(name, args)` | An annotation, such as a marker for another annotation or for reflection. It is kept, but not run on the target it is added to. [Generated declarations](../language/declarations.md#auto-generation) leave it out |
 
 Any other node is a table with the name of its kind in `__kind` and a value for each of its fields:
 
