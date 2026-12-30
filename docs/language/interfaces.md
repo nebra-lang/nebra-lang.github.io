@@ -43,7 +43,7 @@ A class implements each kind of member with what is called the same way:
 |---|---|
 | `method area(): number` | An instance method, `function area(): number` |
 | `function describe(): string` | A `static function describe(): string`, or a field of the type `() -> string` |
-| `name: string` | A field, or a getter and setter. A getter alone implements a field the class cannot change, which is an error |
+| `name: string` | A field, or a getter and setter. A getter alone implements a field the class cannot change, which is an error. A field typed `T?` may be left out |
 
 ```nebra
 class Circle implements Shape
