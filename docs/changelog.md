@@ -300,7 +300,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A key computed by an operator of a class is not shifted by `index_base` when it is no number: `names[point * 2]`.
 - `text["len"]` finds the methods of a string like `text.len`, with an error for an unknown name, and assigning a getter of an extension is an error instead of invalid Lua.
 - Uses of a function, class or variable before its definition are found through constructors, methods, field defaults, operators and accessors as well (`E403A`). A function that is only stored or passed on is no longer reported.
-- `load() as (number, string)` keeps both values. It was cut to the first.
+- `readEntry() as (number, string)` keeps both values. It was cut to the first.
 - `for value in collection` calls `iterator()` for nullable types, unions, type parameters and tables with such a function too. It failed at runtime.
 
 #### Types

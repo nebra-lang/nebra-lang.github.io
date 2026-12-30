@@ -175,7 +175,7 @@ local n = value as number
 A cast call gives one value, as one in parentheses does. To cast every value it returns, write a type for each:
 
 ```nebra
-local count, name = load() as (number, string)
+local count, name = readEntry() as (number, string)
 ```
 
 ## Operator Precedence (low to high)
