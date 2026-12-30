@@ -312,17 +312,21 @@ auto_imports_emit = true       # default true
 ```toml
 [mangle]
 enabled = false               # default false
-mangle_locals = true          # default true (only applied when enabled)
-mangle_params = true          # default true (only applied when enabled)
-mangle_top_level = false      # default false
-keep_function_names = true    # default true
+mangle_locals = true          # default true: locals, loop variables, classes and enums inside of functions and blocks
+mangle_params = true          # default true: parameters
+mangle_top_level = false      # default false: the locals, classes, enums and imports of a file
+keep_function_names = true    # default true: functions keep their names, wherever they are declared
 ```
 
-Mangling rewrites symbol names to short tokens (`a`, `b`, `c`, ...) to
-shrink the output. Top-level names are kept by default because they form
-the public surface of the bundle. Disable `keep_function_names` only if
-you've verified that nothing outside the bundle calls into named
-functions by string lookup.
+Mangling rewrites the names of variables to short tokens (`a`, `b`, `c`, ...) to
+shrink the output. Building the same sources again gives the same names. The
+other settings of the section only matter when `enabled` is `true`, and
+[`minify`](#minify-bool-default-false) works with and without mangling.
+
+What other code can see keeps its name whatever the settings say: exports,
+members of classes and tables, global functions, and everything that is
+declared with `declare`. With `keep_function_names = false`, local functions
+lose the names they have in stack traces and error messages.
 
 ## `[rules]` - type-safety knobs
 
