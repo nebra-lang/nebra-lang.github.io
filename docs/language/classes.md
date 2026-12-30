@@ -788,6 +788,10 @@ An extension applies to every value that fits the type it names:
 | A class or an interface | Its instances, those of its subclasses, and the classes implementing it |
 | `Box<any>` | A `Box` of any type; `Box<number>` names only that one |
 | `Shape[]`, `any[]`, `{ [string]: any }` | Lists and maps whose elements fit, such as a list of a subclass of `Shape` |
+| `{ x: number }` | Tables and objects with these fields, also when they have more |
+| `(number) -> number` | Functions that can be called like that, whatever their parameters are called |
+| `"left" \| "right"` | Values of that union and of a part of it, not every `string` |
+| `table`, `function` | Every table, every function |
 | `string?` | A `string` and `nil`. `self` may be `nil`, and a value that may be `nil` can be used without a check |
 | `any` | Every value, including those typed `any`, whose own members the compiler does not know |
 
@@ -802,8 +806,24 @@ local name: string? = nil
 print(#name:orEmpty())      -- 0
 ```
 
-Several extensions of one name are told apart by the type they name. The nearest one is used: that of the class
-before that of its base class, and that of `any` last.
+Several extensions of one name are told apart by the type they name. The most specific one is used: that of the class
+before that of its base class, that of `"left" | "right"` before that of `string`, and that of `any` last. The order
+of the files and imports does not matter:
+
+```nebra
+extend { x: number }
+    function describe(): string return "x is " .. self.x end
+end
+
+extend { x: number, y: number }
+    function describe(): string return self.x .. ", " .. self.y end
+end
+
+print(({ x = 1 }):describe())                    -- x is 1
+print(({ x = 1, y = 2, z = 3 }):describe())      -- 1, 2
+```
+
+A value of a type parameter has the extensions of its bound, operators included.
 
 ### Getters
 
@@ -813,7 +833,7 @@ before that of its base class, and that of `any` last.
 
 An extension may declare the same operators a class can, listed under
 [Supported Operators](#supported-operators). Overloads of one operator differ by the type of their operand. The extension is used when the
-left operand has the extended type and the right one fits its parameter.
+left operand fits the extended type and the right one its parameter.
 
 An extension cannot replace what Lua already does: arithmetic and bitwise operators between numbers,
 `..` between strings and numbers, comparing two numbers or two strings, `#` of strings and tables,

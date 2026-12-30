@@ -111,8 +111,19 @@ A table literal also fits an [interface](./interfaces.md#tables-as-interfaces) i
 
 ### Meta Fields
 
-`meta` in front of a field says that the table has it through its metatable. A `meta __index` answers for every
-field the type does not name, with the type its function returns:
+`meta` in front of a field says that the table has it through its metatable. A `meta __call` lets the table be
+called, with its parameters checked like those of a function. The first one is the table itself:
+
+```nebra
+local label: { meta __call: (any, number) -> string } = setmetatable({}, {
+    __call = function(self, count: number): string return "no. " .. count end
+})
+print(label(5))    -- no. 5
+label("x")         -- error: a number is expected
+```
+
+A `meta __index` answers for every field the type does not name, with the type its function returns, and
+`meta __newindex` says which values such a field takes. Both may also be a table instead of a function:
 
 ```nebra
 local sizes: { meta __index: (any, string) -> number, base: number } = setmetatable(
@@ -120,6 +131,18 @@ local sizes: { meta __index: (any, string) -> number, base: number } = setmetata
     { __index = function(_, key: string) return #key end }
 )
 print(sizes.base, sizes.width)    -- 1    5
+```
+
+The operators work the same way: `__add` and the other arithmetic ones, `__unm`, `__len`, `__concat`, `__eq`,
+`__lt`, `__le` and the bitwise ones. Both operands have to fit the parameters, and an operator gives what its
+function returns. The operators work on every target, also where Lua itself does not have them:
+
+```nebra
+local distance: { value: number, meta __add: (any, number) -> string } = setmetatable({ value = 2 }, {
+    __add = function(self, more: number): string return (self.value + more) .. " m" end
+})
+print(distance + 3)      -- 5 m
+print(distance + "x")    -- error: a number is expected
 ```
 
 `meta` has this meaning only there and stays usable as a name everywhere else.
@@ -344,6 +367,32 @@ describe(5)                                     -- error E4022: a number does no
 
 A bound holds wherever the type parameter is filled in: in calls, with `new` and in written types, so `Cage<string>` is an error for a `class Cage<T extends Animal>`.
 
+A bound may name the type parameter itself and those around it, of the same function or of its class. Each call checks it with what they stand for:
+
+```nebra
+interface Comparable<T>
+    method compare(other: T): number
+end
+
+local function largest<T implements Comparable<T>>(a: T, b: T): T
+    return a:compare(b) > 0 and a or b
+end
+
+largest(1, 2)                                   -- error E4022: a number is no Comparable<number>
+
+class Record<T>
+    value: T
+    constructor(value: T) self.value = value end
+    function get<K extends keyof T>(key: K): T[K]
+        return self.value[key]
+    end
+end
+
+local record = new Record({ name = "Ada", age = 36 })
+local age: number = record:get("age")
+record:get("email")                             -- error: expected '"name" | "age"', but got '"email"'
+```
+
 Inside the body of a generic function, class, method or interface default, a type parameter stands for one type the caller chooses. Only a value of that type parameter fits it, and it fits only what its bounds fit:
 
 ```nebra
@@ -360,6 +409,16 @@ end
 ```
 
 At a call site the type parameters stay open and are inferred from the arguments, so `wrap(5)` and `wrap("x")` both work, also as a recursive call inside `wrap` itself.
+
+A call inside such a body fills in the type parameters of the function it calls, while those of the body stay the types they stand for. A callback `f: (T) -> nil` of the body takes a `T` and nothing else:
+
+```nebra
+local function visit<T>(items: T[], f: (T) -> nil): T?
+    f(items[0])                 -- fine
+    f(5)                        -- error: 5 is not a T
+    return first(items)         -- T?, with the T of visit
+end
+```
 
 A generic class is written `Box<T>` and used as `Box<number>`. Naming it without type arguments, as `Box`, is an error in annotations as well as in `extends` and `implements`. Each instantiation is its own type whose members have the type arguments filled in, so what the methods of a `Box<number>` return is specialized just like a generic function's result. `new` infers the type arguments from the constructor's arguments:
 
@@ -536,6 +595,25 @@ Every type a Lua value tells at runtime can be tested, in `is` just as in a `cas
 
 A check against a generic class without type arguments, `value is Box`, matches every instantiation. A check against an instantiation, `value is Box<number>` or `value instanceof Box<number>`, also compares the type arguments. Lua values do not carry them, so when a build contains such a check, `new` records the type arguments of each generic object it creates in a weak side table, and the check reads them from there. Objects created by code that does not record them (such as plain Lua) only have their class checked. Type arguments that are type parameters, as in `value is Box<T>`, are not known at runtime, so such a check only tests the class and warns about it.
 
+The same goes for objects a generic function creates: its type parameters do not exist at runtime, so `new` has
+nothing to record there, and a check against an instantiation only tests the class of such an object:
+
+```nebra
+class Box<T>
+    value: T
+    constructor(value: T) self.value = value end
+end
+
+local function wrap<T>(value: T): Box<T>
+    return new Box(value)
+end
+
+local direct: any = new Box(1)
+local wrapped: any = wrap(1)
+print(direct is Box<string>)     -- false
+print(wrapped is Box<string>)    -- true, only the class is known
+```
+
 ## Narrowing a Type
 
 Where a condition tells more about a variable or a field such as `self.target`, its type is narrowed to what
@@ -577,6 +655,14 @@ local function describe(value: any): string
 end
 ```
 
+In `condition and x or y`, `y` runs when the condition was false, provided that `x` is never `nil` or `false`:
+
+```nebra
+local function size(value: string | string[] | number): number
+    return value is number and value or #value      -- behind `or`, value: string | string[]
+end
+```
+
 What is known lasts until the variable is assigned again. After a branch that always leaves, by `return`,
 `break`, `error` and the like, the rest of the block knows that its condition was false. A function that is
 called later does not know what a condition around it told about a variable that changes.
@@ -605,6 +691,17 @@ end
 The predicate is erased at compile time - the guard is just a boolean-returning function. Like
 `as`, it is a trust-me assertion: the compiler believes the predicate, so a wrong check narrows
 to the wrong type. The named parameter must exist, and the guard must return on all paths.
+
+A function written as a value, in a local variable or a field, may have one too and keeps it when it is passed on:
+
+```nebra
+local isNumber = function(value: any): value is number
+    return type(value) == "number"
+end
+```
+
+A written function type such as `(value: any) -> boolean` cannot name a predicate, so calls through a variable or parameter
+of that type do not narrow.
 
 ## Type Cast Expression (`as`)
 

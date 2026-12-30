@@ -151,8 +151,52 @@ print(config.name:upper())  -- name: string
 print(config.nmae)          -- error E403D: no such field
 ```
 
-A field that is assigned in several places holds any value. A variable with an annotation has just the fields
-of its type.
+A field that is assigned in several places holds any value. The key may be any text, as in
+`config["log-level"] = 2`, and another name for the table does as well:
+
+```nebra
+local settings = config
+settings.path = "x"
+print(config.path)          -- x
+```
+
+It works the same way for list elements of a table with fields, whose type is `any`, and for fields of a list:
+
+```nebra
+local stack = { top = 0 }
+
+function stack.push(value: any)
+    stack[stack.top] = value
+    stack.top = stack.top + 1
+end
+
+local lines = { "a", "b" }
+lines.count = #lines
+print(lines.count)          -- 2
+print(lines.total)          -- error E403D: no such field
+```
+
+A variable with an annotation has just the fields of its type. A `string[]` has none at all, so `list.push`,
+`list.length` and `list["first"]` are errors (E2012): the length is `#list`, and `table.insert(list, value)` adds an
+element, which has to fit the type of the list.
+
+### Tables with Different Fields
+
+A list of tables takes the fields of all of them. One that some of the tables lack may be `nil`:
+
+```nebra
+local tests = {
+    { input = "a" },
+    { input = "b", skip = true },
+}
+
+for _, test in ipairs(tests) do
+    if not test.skip then print(test.input) end    -- skip: boolean?
+end
+```
+
+The same goes for a function that returns different tables and for the tables of `cond and a or b` and `match`. Where
+one field has a `number` in one table and a `string` in another, the type is `any`. Write a type for such a list.
 
 ### Classes Made of Metatables
 

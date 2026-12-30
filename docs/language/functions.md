@@ -165,6 +165,18 @@ function printf(fmt: string, ...)
 end
 ```
 
+With a type, as in `...: number`, every value in `...` has it, wherever `...` is used:
+
+```nebra
+function largest(...: number): number
+    local first, second = ...                  -- numbers
+    local all = { ... }                        -- number[]
+    return select("#", ...) == 0 and 0 or math.max(...)
+end
+```
+
+Without one the values are `any`.
+
 ### Named Varargs
 
 Give a name and type to the variadic parameter. Inside the function, the name holds the
