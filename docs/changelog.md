@@ -126,6 +126,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Methods and getters of an `extend` block belong to the instances: using one on the class itself, as in `Animal:jump()`, is E4063. It ran with the class as `self`. Use it on an instance.
 - A type parameter with a class as its bound, such as `<T extends Animal>`, does not take the class itself (E4022), whose instance members are `nil`. Pass an instance, or use a parameter without a bound or with an interface the class implements.
 - Looping over a class itself that has an `operator ()` is E2031. It failed at runtime, as only instances can be called.
+- A class is an error (E4015) when an overload that others know it by takes some of the calls an interface promises and returns another type than the interface. Such calls gave a value of the wrong type. It concerns a class whose base class has one method of that name, and a class whose interfaces ask for overlapping overloads with different results. Give one of the methods another name, or let both return a type that fits.
+- Calls on a value typed `any`, calls from Lua code and calls on a union of classes try the overloads of a method in the order in which they became known: the only method of the base class first, then those the interfaces of the class ask for, then the others, a base class before its subclasses. Up to now the best fit among all overloads ran. Hold the object in a variable typed as its class to pick the overload by the argument types.
 
 #### Declaration files and the standard library
 
@@ -259,6 +261,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `nebra build` only removes what an earlier build of the project wrote. Files you put into the output directory yourself, other projects in it and what your scripts create stay there. Nebra keeps a record of its output in `.nebra/` in the project root for that, which git ignores by itself. What an older version of Nebra left in the output is not in the record: the first build names such files, delete them once. ([`output`](advanced/configuration.md#output-string-default-out))
 - `==` and `~=` between types that have nothing in common warn (E2030) for tables, functions and objects as well, and for two literals of different types such as `1 == "a"`. Only strings, numbers, booleans and enums were compared.
 - `function constructor()` in a class is a warning (E407B). It declares a method with that name, which `new` does not call. Write `constructor()` without `function`.
+- An overload with typed varargs such as `(...: number)` takes only values of that type when the overload is chosen at runtime. It caught everything the others did not take.
+- An operator that a subclass adds for another operand type is called by its name where Lua would run the inherited one, as in `money:__add__number(amount)`.
 
 ### Fixed
 
@@ -387,6 +391,9 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The enum shorthand also works beside `<`, `>`, `<=` and `>=`, as in `level > Low`. ([Enums](language/enums.md))
 - `x ^ 2` between constants gives the same digits as Lua 5.4, which multiplies.
 - `E403A`, a use before the definition has run, is also found through `__call`, default methods of interfaces, and functions kept in variables and tables. ([Functions](language/functions.md#definition-order))
+- A call with arguments typed `any` picks the overload at runtime also when the types leave a single one that the values may not fit.
+- Functions, methods and constructors may differ only in the type of their varargs: `(...: number)` and `(...: string)`.
+- A member of an enum can be written without the enum as an argument of an overloaded function, method or constructor, as in `show(High)`.
 
 #### Types
 
@@ -537,6 +544,10 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The table of a class that extends another no longer counts as an object of the base class: `typeof Dog` is `"table"`, and `value is Animal`, `instanceof`, `match`, overloads and contracts agree.
 - A class implementing two interfaces that both declare a member is checked against both, not only against the first one.
 - `get constructor()` and `set constructor(value)` declare a property of that name. They were read as a field `get` and a constructor.
+- A subclass that adds an overload to an inherited method, static function or operator no longer changes what calls through the base class or an interface run. `printer:show(new Square())` ran the overload for `Square` of a subclass although `Printer` only has `show(shape: Shape)`, and gave a value of another type.
+- On a value typed as the subclass the inherited overload is found by the types of the arguments, also with a missing value under a type without `nil`, which raised an error.
+- Inside a class, `read(value)` for an overloaded static function picks the overload by the types of its arguments, as `Reader.read(value)` does.
+- An interface method with a parameter typed `any` or one that may be `nil` is implemented by the overload that takes these values, if there is one, not by one for a narrower type.
 
 #### Declaration files and the standard library
 
