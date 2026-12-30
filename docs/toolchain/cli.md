@@ -124,7 +124,7 @@ In project mode the output is written to `output` like a build does it, but noth
 
 ---
 
-## `nebra test [filter]`
+## `nebra test [files...] [filter]`
 
 Discovers and runs unit / integration tests.
 
@@ -133,6 +133,8 @@ Discovers and runs unit / integration tests.
 - Its filename ends with one of `[test].patterns` (default: `_test.neb`, `.test.neb`).
 
 A directory with its own `nebra.toml` inside a test directory is a separate project and is skipped, and directory links, hidden directories and `nebra_modules/` are never entered.
+
+Every argument that is an existing `.neb` file is run on its own, without looking for others, wherever it lives. The rest of the project is compiled along with it.
 
 The optional `[filter]` argument matches against the full test name (substring; case-sensitive). Only matching tests run; the others are left out silently. A filter that matches nothing is a failure.
 
@@ -143,6 +145,8 @@ The optional `[filter]` argument matches against the full test name (substring; 
 ```bash
 nebra test                  # run every discovered test
 nebra test "match"          # only tests whose name contains "match"
+nebra test tests/math_test.neb              # only the tests of this file
+nebra test tests/math_test.neb "addition"   # those of them whose name contains "addition"
 nebra test --quiet
 ```
 

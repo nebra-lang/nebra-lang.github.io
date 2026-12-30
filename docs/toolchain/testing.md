@@ -11,6 +11,7 @@ Nebra ships with a built-in test framework as the module `nebra:test`, plus the 
 ```bash
 nebra test                  # run every discovered test
 nebra test "math"           # only tests whose full name contains "math"
+nebra test tests/math_test.neb   # only the tests of one file
 nebra test --quiet           # suppress per-test output
 ```
 
@@ -127,7 +128,7 @@ A test imports the modules of the project by the names the project itself uses: 
 
 ## Filtering
 
-The positional argument to `nebra test` filters tests by their **full name** (substring match):
+An argument that is not a file filters tests by their **full name** (substring match):
 
 ```bash
 nebra test "Math > addition"      # one test by its groups and name
@@ -136,6 +137,12 @@ nebra test addition               # any test whose name contains "addition"
 ```
 
 `describe` groups contribute their name as a prefix; nested groups join with ` > `. So `describe("Math operations", function() test("addition", ...) end)` produces the full name `Math operations > addition`.
+
+An existing `.neb` file as an argument runs only that file, even one discovery would not find. Several files and a filter can be combined, which is what the run buttons in the editors do:
+
+```bash
+nebra test tests/math_test.neb "addition"
+```
 
 The filter applies after discovery - tests that don't match, `skip(...)` ones included, are left out silently and not counted. Test output and summary reflect only matched tests. A filter that matches no test ends with an error and exit code 1, so a typo cannot pass as success.
 
