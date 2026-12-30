@@ -65,14 +65,18 @@ work on every target: see [Lua targets](../getting-started/lua-targets.md).
 
 ## Deep Freeze
 
-When `deep_freeze = true` in config, immutable table variables are frozen at runtime:
+When `deep_freeze = true` in config, a table written as the value of a `local` without `mut` takes no new fields at
+runtime:
 
 ```nebra
-local data = { a = 1, b = 2 }
--- data.a = 3  -- runtime error: attempt to modify frozen table
+local data = { a = 1, nested = {} }
+data.c = 3          -- runtime error: attempt to modify frozen table
+data.a = 2          -- works: a field the table has can still be assigned
+data.nested.x = 1   -- works: tables inside of it are not frozen
 ```
 
-Compiles to a `setmetatable` wrapper that blocks `__newindex`.
+It compiles to a metatable with a `__newindex` that raises the error, which costs nothing when reading. Functions
+that write around metatables, such as `rawset` and in Lua 5.1, 5.2 and LuaJIT `table.insert`, are not stopped.
 
 ## Assignment
 

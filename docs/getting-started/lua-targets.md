@@ -36,6 +36,12 @@ have it.
 `continue` does not exist in any Lua version. Nebra always lowers it, using `goto` on runtimes that
 have it and a restructured loop on Lua 5.1.
 
+## Library functions
+
+Nebra knows the standard library of all targets together and does not rebuild it. A function the target does not
+have, such as `math.pow` in Lua 5.4 or `string.pack` in Lua 5.1, is no error of the compiler and `nil` when the
+program runs. `table.unpack` and `unpack` are the exception: either one works on every target.
+
 ## Limits of Lua
 
 Lua allows 200 local variables in a function, and Lua 5.1 and LuaJIT let a function use 60 variables of the code

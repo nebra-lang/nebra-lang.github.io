@@ -363,10 +363,10 @@ exhaustive_match = "none"     # default "none"
   error. See [Nilability](../language/nilability.md).
 - **`immutable_default`** - `local x = ...` is immutable by
   default; you must spell `local mut x = ...` to allow reassignment.
-- **`deep_freeze`** - companion to `immutable_default`. Also
-  freezes data *referenced* by immutable locals via a `__newindex`
-  metatable trap. Adds runtime overhead on table writes - opt in
-  only when you genuinely need it.
+- **`deep_freeze`** - a table written as the value of a `local`
+  without `mut` raises an error when it is given a new field. Fields
+  it has and tables inside of it can still be changed, see
+  [Deep Freeze](../language/variables.md#deep-freeze).
 - **`exhaustive_match`** - how strictly the compiler checks
   `if`/`elseif`/`match` chains over unions and enums:
     - `"none"` - no check (default)

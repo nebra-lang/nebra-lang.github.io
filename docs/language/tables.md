@@ -157,3 +157,26 @@ local arr = {10, 20, 30}
 print(arr[0])    -- compiles to arr[1], prints 10
 print(arr[1])    -- compiles to arr[2], prints 20
 ```
+
+The index operator and `ipairs` follow the index base, for every key that is a number: `scores[5]` of a map with
+number keys is stored under 6 as well. What Lua's own functions take and return does not change:
+
+| Follows `index_base` | Counts from 1 as in Lua |
+|----------------------|-------------------------|
+| `t[i]`, the index of `ipairs(t)` | the key of `pairs(t)` and `next(t)` |
+| | `#t`, so the last element is `t[#t - 1]` |
+| | `table.insert`, `table.remove`, `table.concat`, `string.sub`, `select` and other library functions |
+
+So a number key from `pairs` is one higher than the index of the same value:
+
+```nebra
+local ages: { [number]: string } = {}
+ages[5] = "five"
+
+for key, value in pairs(ages) do
+    print(key, value, ages[key - 1])    -- 6  five  five
+end
+```
+
+Set `index_base = 1` in a project that keeps values under numbers such as player ids, or that is ported from Lua.
+Then a key is the same everywhere.
