@@ -307,6 +307,8 @@ end
 
 Values come only from the package itself, `"nanos-orm"`; its other modules can still be imported with `import type`. When the package is not loaded when the project starts, the import fails with the package's name.
 
+Interfaces are types, so a class can implement one from any module of the package. The [default methods](./interfaces.md#default-methods) it takes over come from the global as well: the root module offers those of every module in the package, and loads a module when one of its defaults is called first.
+
 ## Import Path Resolution
 
 Paths use forward slashes and no file extension. A path is looked up in this order, as a file or as a directory with an `init.neb`:

@@ -61,14 +61,24 @@ of the project. `nebra build` warns about an entry that does not exist.
 ### `output` (string, default `"out"`)
 
 Directory the transpiled Lua files are written to (relative to the project
-root). `nebra build` removes what earlier builds left here unless `--no-clean`
-is passed. Files written since the build started, such as by a pre-build
-script, stay, and so do hidden entries, such as the `.git` of an output
-directory that is a checkout of its own. A directory that is not one of its own is left alone with a
-warning: the project root, one outside the project, a symbolic link, one in
-`nebra_modules/` or `.git/`, and one that holds something the project needs, such as
-sources, a `nebra.toml`, installed packages, tests, or what `[assets]`, `globals`,
-`annotations`, `code.libs` and `extends` name.
+root). `nebra build` removes what earlier builds of the project wrote here and
+the new one does not, such as the Lua of a deleted source file, unless
+`--no-clean` is passed.
+
+Everything else stays: files you put here yourself or changed after the build, other
+projects, and what `[scripts]` create. The first build into a directory that
+holds such files names them in a warning, as they may also be left from a version of
+Nebra that kept no record of what it wrote. Only a file with the same name as one
+of the build is replaced.
+
+The record is kept in `.nebra/` in the project root, which git ignores by itself.
+Without it, for example after a fresh checkout, nothing is removed.
+
+Some directories are never cleared: the project root, one outside the project, a symbolic
+link, one in `nebra_modules/` or `.git/`, and one that holds something the project needs,
+such as sources, a `nebra.toml`, installed packages, tests, or what `[assets]`, `globals`,
+`annotations`, `code.libs` and `extends` name. A warning names the files of earlier builds
+that are left there.
 
 ### `source` (string, default `"src"`)
 
@@ -139,6 +149,10 @@ use it can be type-checked without its sources. See
 [declaration files](../language/declarations.md#auto-generation) for its name and
 content.
 
+A `<name>.d.neb` written by hand that lies where the generated file goes, as
+is possible with `output = "."`, is never replaced: the build fails and asks
+for another name.
+
 ### `source_maps` (bool, default `false`)
 
 Writes a `.lua.map` next to every generated file, so a host embedding Lua can
@@ -173,7 +187,9 @@ with a warning.
 ### `annotations` (list of string, default `[]`)
 
 Directories or single `.neb` files that contain user-defined annotation
-plugins. See [Annotations](./annotations.md) for the plugin format.
+plugins. See [Annotations](./annotations.md) for the plugin format. These files run
+inside of the compiler: they are no sources of the project, also when they lie below
+[`source`](#source-string-default-src), and get no Lua in the output.
 
 ### `types_only` (bool, default `false`)
 
@@ -191,13 +207,13 @@ The global this package is reachable as at runtime, for runtimes where one packa
 import { Model, Collection } from "nanos-orm"   -- local _mod0 = NanosORM or error(...)
 ```
 
-The value is a name, or names joined by dots such as `"MyStudio.Orm"`, whose tables are created when they are missing. The build warns when the package has no `init.neb` in its source directory or when that exports no value, as the global would never be set.
+The value is a name, or names joined by dots such as `"MyStudio.Orm"`, whose tables are created when they are missing. `_G` is an error, and the name of a library of Lua, such as `string`, a warning. The build warns when the package has no `init.neb` in its source directory or when that exports no value, as the global would never be set.
 
 Values can only be imported from the package itself, since the global holds its root module; `import type` still reaches any module of the package. See [Packages loaded through a global](../language/modules.md#packages-loaded-through-a-global).
 
 ### `runtime_export` (string, default `"_G[%name] = %value"`)
 
-How the root module sets `runtime_global`. `%name` stands for the quoted global name and `%value`, which has to be there, for the exports. nanos world packages use `"Package.Export(%name, %value)"`.
+How the root module sets `runtime_global`. `%name` stands for the quoted global name and `%value`, which has to be there, for the exports. It has to be a statement, or several, that Lua can read. nanos world packages use `"Package.Export(%name, %value)"`.
 
 ### `assets` (table, optional)
 
@@ -215,7 +231,12 @@ to the project root; values are paths relative to the output root.
 A target that ends in `/` is a directory the file is put into. `nebra build`
 fails when an asset does not exist or cannot be read, its target lies outside
 of the output directory, or it would write a file that the build or another
-asset writes too. Directories can share a target as long as their files do not.
+asset writes too, such as the Lua, the declarations or the pages of
+[`generate_docs`](#generate_docs-bool-default-false). With an output directory that holds more, as `output = "."` does,
+it also fails for an asset that would replace `nebra.toml`, `nebra.lock`, a
+source, an installed package or another asset. A `.neb` file an asset copied
+there is no source of the project.
+Directories can share a target as long as their files do not.
 `run`, `test` and `watch` warn about such an asset, leave it out and go on.
 Links in a directory are followed, except those that lead back to a directory
 they are in.
@@ -288,14 +309,17 @@ auto_imports_emit = true       # default true
   integrate with a custom module loader (e.g. `"__require(%s)"` or
   `'Package.Require(%s)'`). It can be any expression that gives the
   module: one that is no plain call, such as `'MODULES[%s]'`, is stored
-  in a local first. A statement beginning with `require` gets a
+  in a local first. Text that Lua does not read as an expression, such as
+  `"local x = require(%s)"`, is an error. A statement beginning with `require` gets a
   warning for a module with a dot in its path, as Lua reads the dot as a
   directory separator and does not find it.
 - **`import_extension`** - suffix appended to every import path
   before it lands in the `%s` substitution. Nebra *always* strips a
   trailing `.neb` from the source path first - that extension is never
   meaningful in the lowered Lua. Set this to `".lua"` for runtimes whose
-  loader requires it (e.g. nanos-world: `Package.Require("Foo.lua")`).
+  loader requires it (e.g. nanos-world: `Package.Require("Foo.lua")`). Lua's
+  own `require` adds the extension itself, so the two together are a warning,
+  as is a value without the dot.
   The path of an `init.neb` ends in `init` then, as in
   `lib/sub/init.lua`, since it has to name the file.
   Default empty.
@@ -316,6 +340,12 @@ auto_imports_emit = true       # default true
 
   Modules of packages and those declared with `declare module` always keep
   the path as written.
+
+  `import_statement`, `import_extension` and
+  [`runtime_export`](#runtime_export-string-default-_gname--value) are for the host your code
+  is built for. What Nebra runs itself, with `nebra run`, `nebra test`,
+  `nebra compile` and the REPL, loads its modules with `require` whatever
+  they say, so a project for nanos world can have tests.
 - **`strip_unused`** - leave out local functions nothing calls, local
   variables nothing reads and imported names nothing uses. A variable
   stays if its value runs code, such as a call, and an import still

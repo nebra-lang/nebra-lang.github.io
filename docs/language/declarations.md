@@ -282,7 +282,7 @@ end
 - Types that are not written in the source, such as the result of `levelUp`, are filled in with what the compiler inferred.
 - Types an export uses without exporting them are written along as `local`, also those another package keeps to itself. They stay the types of that package, so its functions take such a value.
 - A module that ends in a [`return` of its own](./modules.md#module-return) is marked with `@compiled(returns = "...")`, which names the member that describes the value. A default import has the type of that member, and it cannot be imported by name.
-- What an export needs from the declaration files of the project, such as the type of a host object, is written along too.
+- What an export needs from the declaration files of the project, such as the type of a host object, is written along too. A project that has these declaration files itself, or gets them from the package or another one, uses them instead: what a file written by hand declares counts, and of two generated files the first.
 - Private members of a class are listed by name only, so a subclass elsewhere cannot use their names by accident.
 - Documentation comments, annotations such as `@side`, enum values, default parameters and default methods are kept.
 

@@ -43,7 +43,7 @@ Scaffolds a project from a template. The spec can be:
 - A GitHub shortcut: `gh:owner/template`, `github:owner/template@v1`
 - A direct URL to a `setup.neb` file that handles prompting and file generation
 - A local `setup.neb` or `setup.lua`, such as one you are writing, run as a downloaded one would be
-- A local template directory, copied or set up through its own `setup.neb` / `setup.lua`. A copy leaves out `.git`, `nebra_modules` and the `out` at the root of the template
+- A local template directory, copied or set up through its own `setup.neb` / `setup.lua`. A copy leaves out `.git`, `.nebra`, `nebra_modules` and the `out` at the root of the template
 
 A `setup.neb` can import modules that lie next to it.
 
@@ -77,10 +77,13 @@ A file that does not exist, a configuration, file or directory that cannot be re
 nebra build                          # project mode
 nebra build src/foo.neb src/bar.neb  # file mode
 nebra build nebra.toml src/main.neb    # explicit config
-nebra build --no-clean               # keep files from earlier builds in the output directory
+nebra build --no-clean               # keep the output of earlier builds that is not written again
 ```
 
 Pre/post-build scripts from `[scripts]` run before/after the compilation of a project.
+
+A build removes what an earlier one wrote and it does not write itself, such as the Lua of a deleted
+source file. It never removes a file somebody else put into the [output directory](../advanced/configuration.md#output-string-default-out).
 
 ---
 
@@ -130,7 +133,7 @@ nebra run src/script.neb foo    # the same with an argument
 
 The `package.path` is augmented with the compiled output dir and `nebra_modules/`, so cross-module requires Just Work. Exit code mirrors the Lua chunk's success, or is the one given to `os.exit`.
 
-In project mode the output is written to `output` like a build does it, but nothing is removed there and no `[scripts]` run. A file that an earlier build left there is never taken for the program.
+In project mode the output is written to `output` like a build does it, but nothing is removed there and no `[scripts]` run. A file that an earlier build left there is never taken for the program. A project with an [`import_statement`, `import_extension`](../advanced/configuration.md#code---codegen-tweaks) or `runtime_export` for a host of its own is run from a temporary directory instead, with plain `require`, and `output` stays as the last build left it.
 
 ---
 

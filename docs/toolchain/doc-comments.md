@@ -165,7 +165,7 @@ docs/
 
 A project with errors is not documented: the errors are printed and the command ends with exit code 1. A [types-only package](../advanced/configuration.md) is documented from its `.d.neb` files, with a page for every module they declare.
 
-With `generate_docs = true` in `nebra.toml`, every `nebra build` writes the same files to `docs/` in the output directory.
+With `generate_docs = true` in `nebra.toml`, every `nebra build` writes the same files to `docs/` in the output directory. The page of a module that is gone is removed there. `nebra docs` removes nothing, but replaces files of the same names in its directory.
 
 ---
 

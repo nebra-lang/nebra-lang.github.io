@@ -65,6 +65,8 @@ annotations = [
 
 In a directory, every file that exports an `annotation` table or an `apply` function is an annotation. Any other `.neb` file next to them is a helper module the annotations can import.
 
+The files of an annotation directory are not built, tested or documented as part of your program, so the directory may lie anywhere, also in the source directory. When a file of the program imports a helper module from there, that module is built with it. Only a directory that holds the whole source directory is treated as mixed: there, just the annotations themselves are left out.
+
 Installed dependencies contribute their annotations automatically.
 
 ---
