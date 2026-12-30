@@ -47,7 +47,7 @@ Scaffolds a project from a template. The spec can be:
 
 A `setup.neb` can import modules that lie next to it.
 
-The directory, by default named after the template, has to be new or empty. It is so again when the project is not finished: when the template cannot be fetched, the setup script fails or calls `os.exit` with an error code, or you press Ctrl+C.
+The directory, by default named after the template, has to be new or empty. It is so again, and directories created above it are gone, when the project is not finished: when the template cannot be fetched, the setup script fails or calls `os.exit` with an error code, or you press Ctrl+C.
 
 | Flag           | Description                                              |
 |----------------|----------------------------------------------------------|
