@@ -190,7 +190,8 @@ end
 >
 > - Instance methods must be called with **`obj:method(args)`** (colon).
 >   Writing `obj.method(args)` is rejected (E4029)
->   because `.` would leave `self` as `nil` at runtime.
+>   because `.` would leave `self` as `nil` at runtime. So is calling one on the class itself,
+>   as in `Animal:method()` (E2033), since the class is no instance.
 > - Static methods are stored separately and dispatched via **`Class.method(args)`**
 >   (dot). Calling them with a colon is an error.
 >
