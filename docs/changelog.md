@@ -38,6 +38,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - The arguments of an awaited call are checked, and an `async` function does not fit a function type that promises a result.
 - An `else` on a later line behind a `guard` that ends the branch of an `if` belongs to the `if`. It was taken for the `else` of the `guard`, so the other branch never ran. Write the `else` of a `guard` on the line its condition ends on. ([Guard](language/control-flow.md#guard))
 - `return f()` is checked with every result of `f`: a function declared to return one `number` cannot return a call that gives more, as its callers would receive all of them. Write `return (f())` to pass on the first one. ([Several results](language/functions.md#passing-results-on))
+- A default value that reads its own parameter or a later one with a default value is an error (`E1021`), as that one is still `nil`. Put the parameter it needs in front.
+- A `++` or `~~` at the start of a line belongs to what follows it. After a value it was taken for the end of the line before, which made `++count` in front of a class a syntax error.
 
 #### Types
 
@@ -53,6 +55,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `private name: string`, `public`, `readonly` and similar words in front of a member of a class, a declared class or an interface are errors with the Nebra way to write it. They declared a field called `private`.
 - `Player.heal()` for a method of an instance is E2033. Create an object first, or pass one: `Player.heal(player)`.
 - The value of an enum member has to be a constant: a number, a string, or an operation on them such as `1 << 3`. Anything else was counted as if the member had no value. ([Explicit values](language/enums.md#explicit-values))
+- `allow_any = false`, and with it `preset = "strict"`, also asks for the type of a class field that has neither a type nor a default value.
 
 #### Classes, interfaces and annotations
 
@@ -68,6 +71,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - `print` in an annotation writes to standard error.
 - `[sides]` is checked wherever a symbol is used: in types, `instanceof`, `super` calls, accessors, operators and type parameters. ([Sides](advanced/sides.md))
 - Two extension members that end in the same call, a method and a getter of one name, are an error.
+- `self` in the arguments of `super(...)` or in the default value of a constructor's parameter is an error (`E1022`), as there is no object yet. It compiled to a global `self` and failed at runtime. Compute the value with a static function, or set it after `super(...)`.
 
 #### Declaration files and the standard library
 
@@ -123,6 +127,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Annotations take tables as arguments, run on constructors, methods of an `extend` block and declarations nested in functions, and can remove their target or replace it by several.
 - A `__gc` method gives a warning on Lua 5.1 and LuaJIT, which never call it.
 - The documentation lists what every operator and metamethod does on each target. ([Operators per target](language/classes.md#operators-per-target))
+- Fields of classes, enum members, getters and setters, methods of an `extend` block, functions in tables and arguments of annotations can be named like Nebra's keywords, such as `match: string`, except for a field or enum member called `as`, `is` or `instanceof`. A module member of such a name is imported with `import { match as other }`.
+- The 64-bit integers and imaginary numbers of LuaJIT, such as `1LL`, `0x10ULL` and `2.5i`, are read on the target `jit` and typed `any`. On the others they are an error (`E1020`).
 
 #### Modules and declaration files
 
@@ -157,6 +163,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Files with many numbers are parsed faster. Every number literal made the parser look at the rest of the statement.
 - The released `nebra` starts faster, as its code is compiled ahead of time. A small project builds in about half the time. The download is about 11 MB larger.
 - `minify` strips whitespace and comments only, as documented. It also renamed locals, to names that were longer than the original ones. Set `[mangle] enabled = true` as well for the smallest output.
+- `local before = x++` compiles to `local before = x` and `x = before + 1`, without a temporary variable in between.
 
 ### Fixed
 
@@ -181,6 +188,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - Mangling keeps the names of global functions and of declared classes and enums, which other files and the host know them by.
 - An import path with a zero byte is reported like any other module that does not exist. It crashed the compiler.
 - A function that has or uses more variables than Lua allows is an error in every case, also when it is a helper or temporary variable of the compiler that is one too many. The generated file did not load. ([Limits of Lua](getting-started/lua-targets.md#limits-of-lua))
+- A variable named like a class or enum that an `is`, `instanceof` or `match` beside it tests for, or like a name the default method of an interface uses, no longer changes what the generated code reads. The variable gets another name in the output.
 
 #### Expressions and statements
 
@@ -208,6 +216,14 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A `goto` to a label at the end of a block can stand in front of a `<close>` variable of that block on every target with `goto`.
 - `deep_freeze` without `immutable_default` no longer freezes tables of variables that are not immutable. ([Deep freeze](language/variables.md#deep-freeze))
 - The messages on jumps, non-exhaustive matches and Lua versions say what is wrong with names as they are written in the code and in `nebra.toml`.
+- `continue` in a `repeat` loop no longer hides classes, enums and functions declared behind it from the condition, and a `<close>` variable the condition reads is closed on every target.
+- The function of a call is looked up before its arguments run, also when an argument is a `match`, a `??` or another expression that needs statements: `handlers.save(match reload() ...)` calls the function from before the reload.
+- A function made in the guard of a `match` arm keeps the variable the pattern binds. It read the matched variable, which may have changed since.
+- An enum member with the smallest integer or `-0.0` as its value is no longer `nil`.
+- `typeof (function() ... end)()` behind a call no longer continues that call.
+- A malformed number such as `0x`, `1e` or `12px` is reported where it stands, not at the start of the next line.
+- One mistake gives one error: `x += 2`, `x == 1`, `x ? 1 : 2` and `f()++` no longer report the correct line after them as well. `%=`, `??=` and a `==` in place of `=` get advice of their own.
+- A keyword such as `match` or `new` used as the name of a variable or parameter is reported once, and the rest of the file is checked with it as that name. It led to errors at each use and hid others.
 
 #### Types
 
@@ -235,6 +251,8 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - A type parameter that is bounded by itself is reported (E2032) and no longer hangs the compiler. Large nested types take less time and memory.
 - A mistake is reported once and where it is: the argument or field that does not fit is underlined, with the name of the parameter or field. Unknown fields of unions and primitive types are reported, and the advice of many messages fits the place.
 - In a declared enum, members without a value stand for whatever the host gives them; the compiler no longer takes them for 0, 1 and 2 in constant expressions.
+- `self` in `function string:trim()` is a string.
+- Messages about the operands of `#`, `..` and `<` no longer recommend `as string or table`, which is no type, and those about the rules of a contract name the type of the field.
 
 #### Classes, interfaces and annotations
 
