@@ -61,7 +61,8 @@ end
 Two exports are required:
 
 **`annotation`** is the metadata. `target` says what kind of declaration this can be applied to, and
-`params` declares the arguments with their types and whether they are required. The compiler
+`params` declares the arguments with their types and whether they are required, which they are unless
+the declaration says `required = false` or has a `default`. The compiler
 validates call sites against this before `apply` ever runs, so a typo in an argument name is a
 compile error rather than a nil at rewrite time.
 
@@ -145,8 +146,8 @@ many places:
 - **Registration.** `@route("/users")`, `@command("kick")`, `@eventHandler` all want to append a
   registration call next to the declaration.
 - **Instrumentation.** Timing, logging and tracing wrappers, added without a runtime decorator.
-- **Deprecation.** `@deprecated("use bar instead")` can emit a compile-time warning at every call
-  site.
+- **Notices.** `@deprecated("use bar instead")` can add a `print` to a function that says so when it is
+  called. An annotation cannot see the call sites and cannot report warnings of its own.
 - **Generated members.** Deriving equality, serialisation or builders from a class shape.
 
 They are the wrong tool when a plain higher-order function would do. An annotation runs at compile
@@ -155,11 +156,12 @@ time and cannot see runtime values.
 ## Debugging an annotation
 
 Because `apply` is ordinary Nebra code running in the compiler, you can `print` from it. Output shows
-up during compilation, not at run time. If the rewritten IR is malformed, the compiler reports it
-against the annotation rather than crashing:
+up during compilation, on the standard error output, not at run time. The file is type-checked like any
+other, so a mistake in it is reported with its line. If the rewritten IR is malformed, the compiler
+reports it against the annotation and says what is wrong:
 
 ```
-error[E500C]: Annotation '@log' returned malformed IR: ...
+error[E500C]: Annotation '@log' returned malformed IR: `expression` of a ExprStmt is missing
 ```
 
 ## Next

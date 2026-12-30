@@ -223,7 +223,8 @@ fully typed:
   (`element`), `"map"` (`key`, `value`), `"union"` (`types`), `"variadic"`
   (`element`), `"tuple"` (`elements`), `"function"` (`params`, `returns`), `"struct"`
   (`fields`, for a table type like `{ x: number }`) and `"literal"` (`literal`, the value a type
-  like `"left"` stands for).
+  like `"left"` stands for). At most 200 types that are made of others are spelled out in one
+  description; the rest of a larger type is a `"primitive"` with the name `type` returns for it.
 - **`ClassInfo`** - `name`, `fields`, `methods`, optional `isAbstract`, `base`
   (id), `interfaces` (ids), `annotations`, and `ref` (the class table). `fields` are those of an
   instance; static fields are read through `ref`. Private members are not listed.
