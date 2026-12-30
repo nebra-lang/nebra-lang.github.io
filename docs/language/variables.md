@@ -75,26 +75,8 @@ local x <const> = 42
 local file <close> = io.open("data.txt")
 ```
 
-<<<<<<< 132100f593a21dddb0c679109c0817cb7b748c29
-`<const>` and `<close>` are the only attributes, and one `local` statement can hold one `<close>` variable. Both
-work on every target: see [Lua targets](../getting-started/lua-targets.md).
-
-## Deep Freeze
-
-When `deep_freeze = true` in config, a table written as the value of a `local` without `mut` takes no new fields at
-runtime:
-
-```nebra
-local data = { a = 1, nested = {} }
-data.c = 3          -- runtime error: attempt to modify frozen table
-data.a = 2          -- works: a field the table has can still be assigned
-data.nested.x = 1   -- works: tables inside of it are not frozen
-```
-
-It compiles to a metatable with a `__newindex` that raises the error, which costs nothing when reading. Functions
-that write around metatables, such as `rawset` and in Lua 5.1, 5.2 and LuaJIT `table.insert`, are not stopped.
-=======
-Neither can be assigned to again, on every target. `<const>` and `<close>` are the only attributes.
+`<const>` and `<close>` are the only attributes, and one `local` statement can hold one `<close>` variable. Neither
+can be assigned to again. Both work on every target: see [Lua targets](../getting-started/lua-targets.md).
 
 ## Deep Freeze
 
@@ -121,7 +103,6 @@ alias.inner.c = 3      -- not noticed, only the outer table is frozen
 Methods may still change the object they are called on, and a function that receives the table may
 change its existing fields. `rawset` and library functions such as `table.insert` are not stopped on
 every Lua version.
->>>>>>> 845e50794dff381de103e5ee15c70cfb2ae8116e
 
 ## Assignment
 
