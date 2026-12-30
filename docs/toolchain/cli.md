@@ -219,15 +219,15 @@ nebra docs --no-html             # plain Markdown only
 
 ## `nebra install`
 
-Installs declared dependencies from `nebra.toml` into `nebra_modules/`. Reads `nebra.lock` if present, otherwise resolves fresh from git.
+Installs declared dependencies from `nebra.toml` into `nebra_modules/`. What [`nebra.lock`](./package-manager.md#the-lockfile-nebralock) pins stays at its commit, everything else is resolved from git and added to it.
 
 | Flag                                        | Description                                                |
 |---------------------------------------------|------------------------------------------------------------|
-| `--frozen`                                  | Require an up-to-date `nebra.lock`; error on drift           |
-| `--offline`                                 | Only use the local git cache; never fetch                  |
+| `--frozen`                                  | Install exactly what `nebra.lock` pins; an error when it is missing, broken or out of date |
+| `--offline`                                 | Only use the store and the local caches; never fetch       |
 | `--no-dev`, `--production`                  | Skip `[dev_dependencies]`                                  |
 | `--no-cache`                                | Bypass the registry cache for alias resolution             |
-| `--allow-scripts`                           | Allow `[scripts] install` / `postinstall` to run           |
+| `--allow-scripts`                           | Allow `pre_install` / `post_install` of the packages to run |
 | `--allow-scripts=pkg1,pkg2`                 | Allow scripts only for the named packages                  |
 
 ```bash
@@ -248,7 +248,7 @@ Spec formats:
 - `name[@range]`: an unscoped name the registry still knows, such as `nanos-world`
 - `github:owner/repo[@ref]`: `github:DasDarki/nebra-strings@v1.2.0`
 - `gh:owner/repo[@ref]`: shorthand for the above
-- `https://...`: any git URL, optional `#ref` suffix
+- `https://...` or `git@host:owner/repo.git`: any git URL, optional `#ref` suffix
 - `file:../local-path`: link a local checkout
 
 | Flag                                        | Description                                                |
@@ -257,6 +257,8 @@ Spec formats:
 | `--peer`                                    | Add to `[peer_dependencies]`                               |
 | `--no-cache`                                | Bypass the registry cache                                  |
 | `--allow-scripts[=names]`                   | Allow lifecycle scripts (all, or comma-separated names)    |
+
+When the package cannot be installed, `nebra.toml` stays as it was.
 
 ```bash
 nebra add @nebra-lang/nanos-world
@@ -269,7 +271,7 @@ nebra add file:../my-utils
 
 ## `nebra remove <name>`
 
-Removes a dependency from `nebra.toml` and deletes it from `nebra_modules/`. Also unlinks transitive deps that no other package references.
+Removes a dependency from `nebra.toml` and deletes it from `nebra_modules/`. Also unlinks transitive deps that no other package references. The name is the one in `nebra.toml`, or what the package was added as.
 
 ```bash
 nebra remove cool-lib
@@ -288,16 +290,16 @@ nebra pm prune github:nebra-lang/nanos-world-types        # wipe one repo's bare
 
 `nebra pm prune` (no args) removes `~/.nebra/cache/git`, `~/.nebra/store` and `~/.nebra/tmp`. With a git spec it removes only that repo's bare clone and every commit snapshot of it.
 
-## `nebra pm update [<name>]`
+## `nebra pm update [<name>...]`
 
-Re-resolves dependencies against origin and rewrites the lockfile. The bare clone is `git fetch`'d on every invocation, so any floating ref (default branch, semver range, mutable tag) picks up new commits. Pinned exact-commit specs end up at the same SHA.
+Resolves dependencies again against origin and rewrites the lockfile. Any floating ref (default branch, semver range, moved tag) picks up new commits. Specs with an exact commit stay where they are.
 
 ```bash
 nebra pm update                          # re-resolve every dep
 nebra pm update nanos-world-types        # re-resolve just one
 ```
 
-`pm update` (no args) wipes the entire lockfile and re-resolves; `pm update <name>` drops only the named entry. Either way the install step that follows re-extracts snapshots and re-links `nebra_modules/`. For *cache-corruption* scenarios (mis-named ref, force-pushed branch overwriting the bare clone), reach for `nebra pm prune` instead.
+Without a name everything is resolved again, which also replaces a lockfile that cannot be read. With names, all other packages stay at their pinned commits. The lockfile is only written when that succeeds.
 
 ## `nebra pm refresh-registry`
 

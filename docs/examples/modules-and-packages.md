@@ -57,7 +57,7 @@ developing a library and its consumer side by side. Git dependencies use the sam
 different spec, covered in the [package manager guide](../toolchain/package-manager.md).
 
 ```bash
-cd ../nebra-strings && nebra build    # the Nebra library needs its .lua files to exist
+cd ../nebra-strings && nebra build    # a dependency ships its .lua files, so build it first
 cd ../zoo-app && nebra install      # link the deps into nebra_modules/
 nebra run
 ```
