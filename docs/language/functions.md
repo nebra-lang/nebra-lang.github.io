@@ -323,6 +323,27 @@ end
 
 Parentheses keep the first result only: `return (divide(a, b))`.
 
+## Functions without a Return Type
+
+A function written without a return type has the type of what its body returns. The same holds for function values, methods,
+getters, operators, extension members and default methods of interfaces:
+
+```nebra
+local function half(value: number)
+    return value / 2
+end
+
+local text: string = half(3)     -- error: half returns a number
+```
+
+- A method that overrides another one, or implements one of an interface, returns what is declared or found out for that one.
+- Values with nothing in common, such as `1` and `"a"`, make the result `any`. With `allow_any = false`, that is an error
+  (`E2015`): declare the type.
+- With [`strict_nil`](./nilability.md#configuration), the result may be `nil` when the body can end without a `return`, or has
+  one without a value.
+- Code further up in the file sees `any`, since the body has not been looked at yet. Declare the return type of what other
+  code relies on.
+
 ## Return Statement
 
 ```nebra

@@ -172,6 +172,17 @@ With `strict_nil`, a value of a type without `?` may not be missing either:
   A read inside a nested function is not checked, and neither is a variable a nested function assigns.
 - A field without a default value has to be assigned on every way through the constructor, also where
   it returns early.
+- A function without a declared return type that may end without a `return` gives a value that may be `nil`:
+
+  ```nebra
+  local function find(names: string[], wanted: string)
+      for index, name in ipairs(names) do
+          if name == wanted then return index end
+      end
+  end
+
+  local place: number = find({ "a" }, "b")     -- error: expected 'number', but got 'number | nil'
+  ```
 
 An entry of a map is removed by assigning `nil`, as in Lua, although the type of its values does not allow it:
 
