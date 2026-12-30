@@ -652,6 +652,16 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - "Implement missing members" is offered with `strict_nil` also when the interface has a field that must not be nil.
 - The quick fixes for a value that may be nil are right at the start of a statement, where `(value!)` called the end of the line above, and on the left side of an assignment, where `?.` is not possible. The fix that turns `.` into `:` drops the receiver of `value.method(value)`. The fix that changes an annotation imports the type and turns `string` into `string?` for `nil`.
 - The editor analyzes all files of a project whose output directory holds its sources, such as `output = "."`.
+- "Extract to a local variable" is no longer offered for an expression that a check in the same statement protects, such as `power < 3` in `if power == nil or power < 3`. It moved the expression in front of the check, where it failed. "Inline" no longer moves an expression that may fail past other code.
+- Rename changes the ids given to `reflect` together with the class, interface, enum, function or member they name, such as `reflect.get("main::Person")`. It is refused where an id is put together at runtime and may be the one of the renamed name.
+- Rename refuses the key of a table typed `any` or `table` when the table is used as a typed value elsewhere. It changed only the key and broke the program. Uses through the same variable are renamed along.
+- Rename refuses the key of a map, such as `a1` in a `{ [string]: string }`. Such keys are data, which the program can list or put together.
+- Members of a class with `operator []` can be renamed when the program uses `grid[2]`. A number never names a field.
+- "Go to definition", references, highlights and rename of a variable in a `match` arm concern that arm, also when other arms use the same name.
+- "Implement missing members" is offered for methods with default values and writes them. It also keeps `protected`, type parameters and the names of variadic parameters, writes the overloads that are missing, and adds the setter or getter a field of an interface still needs.
+- Hover and signature help show type parameters with their bounds, such as `swap<T, U extends Named>(first: T, second: U)`, for functions, methods, constructors, extensions, classes and interfaces. The hover of a class lists its setters, and a function that returns `value is string` is shown with it.
+- Rename refuses an enum member or an export the program compares as text with the names `pairs` gives, and the key of a table the program puts into `_G` or `package.preload` for a `declare` with a member of the name.
+- Signature help shows the class that is created as the result of an inherited constructor, not the one that declares it.
 
 ## 0.5.25 (2026-12-30)
 
