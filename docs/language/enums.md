@@ -151,6 +151,10 @@ not need to be imported where it is used; a member of a declared enum whose valu
 is read from its table instead. A name that is declared in scope always means that declaration, and a name used
 where no enum is expected, such as `local color = Green`, is reported as undeclared.
 
+An argument of a function with [overloads](functions.md#overloading) picks the one whose parameter is an enum with that
+member, `paint(color: Color)` rather than `paint(name: string)` for `paint(Blue)`. Where the enums of two overloads both
+have it, write the enum: `paint(Color.Blue)`.
+
 Completion offers the members first wherever such an enum is expected.
 
 ## Iteration
