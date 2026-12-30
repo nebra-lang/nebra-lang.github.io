@@ -681,10 +681,36 @@ A number literal can be read from directly: `1.hour` and `1.5.min` read the gett
 
 Every use lowers at compile time to a plain call of a local function, such as
 `__ext_PrimitiveNumber_get_hour(1)`. Extensions therefore work on **every** type, including
-`number` and `boolean`, with no runtime overhead and no metatable tricks. An extension on a base class
-or an interface is visible on all its subclasses / implementors. A real member always wins over an
+`number` and `boolean`, with no runtime overhead and no metatable tricks. The members of all `extend`
+blocks of a module can use each other through `self`, in any order. A real member always wins over an
 extension of the same name, and the compiler warns about an extension that is shadowed that way. Built-in methods are not reachable through `:` on a primitive, so an
 extension on `string` calls `string.upper(self)` rather than `self:upper()`.
+
+### Extended Types
+
+An extension applies to every value that fits the type it names:
+
+| Extended type | Applies to |
+|---|---|
+| A class or an interface | Its instances, those of its subclasses, and the classes implementing it |
+| `Box<any>` | A `Box` of any type; `Box<number>` names only that one |
+| `Shape[]`, `any[]`, `{ [string]: any }` | Lists and maps whose elements fit, such as a list of a subclass of `Shape` |
+| `string?` | A `string` and `nil`. `self` may be `nil`, and a value that may be `nil` can be used without a check |
+| `any` | Every value, including those typed `any`, whose own members the compiler does not know |
+
+```nebra
+extend string?
+    function orEmpty(): string
+        return self ?? ""
+    end
+end
+
+local name: string? = nil
+print(#name:orEmpty())      -- 0
+```
+
+Several extensions of one name are told apart by the type they name. The nearest one is used: that of the class
+before that of its base class, and that of `any` last.
 
 ### Getters
 
@@ -722,5 +748,7 @@ print(5.kb)                 -- 5120
 ```
 
 Using an extension of a module you do not import, or one it does not export, is a compile error.
+Different modules may extend a type with members of the same name. The one a module declares itself wins
+over an imported one, and using a member that two imported modules export is an error.
 Exported extensions are also part of a package's generated declarations, so they reach other
 packages the same way.

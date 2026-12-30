@@ -248,7 +248,7 @@ enum Rarity
 end
 
 interface Usable
-    function use(): nil
+    method use(): nil
 end
 
 class Weapon implements Usable

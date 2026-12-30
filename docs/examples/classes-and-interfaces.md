@@ -16,10 +16,10 @@ and compiles it down to exactly the tables and metatables you would have written
 interface Animal
     name: string
 
-    function sound(): string
+    method sound(): string
 
     --- Default method: implementers inherit this unless they override it.
-    function describe(): string
+    method describe(): string
         return self.name .. " says " .. self:sound()
     end
 end

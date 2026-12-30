@@ -132,7 +132,7 @@ types for a group of files:
 --- Common shape for every species shipped in this subpackage.
 export interface Animal
     name: string
-    function sound(): string
+    method sound(): string
 end
 
 --- Display names of every species available under animals/.
