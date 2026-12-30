@@ -8,15 +8,15 @@ description: "Bundling a Nebra project into a single self-contained native execu
 
 `nebra compile` bundles a Nebra project into a **single, self-contained native executable** that runs on a machine with neither Lua nor .NET installed. The bundle includes:
 
-- All of your project's compiled `.lua` files
-- All `.lua` and `.neb` files from installed dependencies (`nebra_modules/`)
+- All of your project's compiled `.lua` files, and the `.lua` files among its `[assets]`
+- All `.lua` files of installed dependencies (`nebra_modules/`)
 - The embedded Lua 5.4 interpreter (via KeraLua)
 - The Nebra stdlib bindings (HTTP, JSON, FS, Console, Project)
 - A tiny C# launcher that wires everything together
 
 ```bash
 nebra compile                    # → ./<project-name>
-nebra compile --out dist/server  # custom path
+nebra compile --out dist/server  # custom path, directories are created
 nebra compile --target linux-arm64
 nebra compile --aot              # experimental: smaller, faster, more brittle
 ```
@@ -46,20 +46,18 @@ The **target machine** (where the produced binary runs) needs **nothing**. The f
 
 Step 3 is where the magic happens:
 
-1. A temp directory is created (`/tmp/nebra-compile-<rand>/`).
-2. Every compiled `.lua` from your project and every `.lua` / `.neb` (compiled) from `nebra_modules/` is written into `temp/resources/<flattened-name>.lua`.
-3. A `Launcher.csproj` is generated that:
-   - Targets `net10.0` with `SelfContained=true` and `PublishSingleFile=true`.
-   - References `Nebra.Runtime.dll` (the embedded Lua wrapper, located via the running `nebra` binary's path).
-   - Marks every `.lua` file as an `<EmbeddedResource>` with a `LogicalName` matching the Lua module name (so `require("foo/bar")` works at runtime).
-4. A `Program.cs` is generated that:
-   - Constructs a `NebraRuntime`.
-   - Calls `RegisterEmbeddedModule(name, asm, resourceName)` for every bundled module - this populates `package.preload[name]` from the embedded resource at runtime.
-   - Forwards `args` to the Lua `arg` table.
-   - Calls `require(<entry-module>)` to kick off execution.
-5. `dotnet publish` is invoked with the correct `-r <rid>` flag.
+1. A temp directory is created (`/tmp/nebra-compile-<rand>/`) and the project is built into it, like `nebra build` does.
+2. Every `.lua` file of that output and of `nebra_modules/` is written into one file, together with the lines of the `.neb` sources it was generated from.
+3. A small .NET program is generated that embeds this file and references `Nebra.Runtime.dll`, the embedded Lua wrapper located next to the running `nebra` binary.
+4. `dotnet publish` is invoked with the correct `-r <rid>` flag.
 
-After publish, the resulting executable is copied to `--out` (default: `./<name>` in the project root). On Unix, `chmod +x` is applied.
+After publish, the resulting executable is copied to `--out` (default: `./<name>` in the project root) and the temp directory is removed.
+
+When the binary starts, it puts its command-line arguments into the global table `arg` and runs the entry file: the `entry` of `nebra.toml`, or `main.neb`, `index.neb` or `init.neb`. An error that ends the program is printed with the position in the `.neb` source, and the exit code is 1:
+
+```text
+my_app: src/server/main.neb:13: boom
+```
 
 ---
 
@@ -67,10 +65,10 @@ After publish, the resulting executable is copied to `--out` (default: `./<name>
 
 Your bundle includes:
 
-- Every `.neb` file under `<source>/**` (compiled by the same pipeline that handles `nebra build`).
-- Every `.lua` and `.neb` file under `nebra_modules/<pkg>/` - addressed by the module name `<pkg>` (for `init.lua`/`init.neb`) or `<pkg>/<sub-path>`.
+- Every `.neb` file under `<source>/**` (compiled by the same pipeline that handles `nebra build`), and every `.lua` file that `[assets]` copies to the output. Other assets are not part of the binary; ship them next to it.
+- Every `.lua` file under `nebra_modules/<pkg>/`. A package brings its own compiled Lua; its `.neb` sources are only used for types.
 
-The module name used at runtime mirrors what `require(...)` would search for under Lua's normal `package.path`. So `import { x } from "lua-math"` compiles to `require("lua-math")` which finds `package.preload["lua-math"]`, which the launcher set up from the embedded resource for `lua_modules/lua-math/init.lua`.
+Modules are found the way `nebra run` finds them on disk. `require("a/b")` and `require("a.b")` look for `a/b.lua` and `a/b/init.lua`, first in the output of the project, then in `nebra_modules/`. So `import { x } from "lua-math"` compiles to `require("lua-math")` and loads `nebra_modules/lua-math/init.lua` from the binary. A module that is not in the binary is searched in Lua's normal `package.path`.
 
 ---
 
@@ -117,9 +115,9 @@ The .NET runtime packs for non-host RIDs may not be installed by default. `dotne
 | Mode          | Linux x64 | Linux arm64 | macOS arm64 | Windows x64 |
 |---------------|-----------|-------------|-------------|-------------|
 | SingleFile    | ~70 MB    | ~70 MB      | ~70 MB      | ~70 MB      |
-| `--aot`       | ~10-20 MB | ~10-20 MB   | ~10-20 MB   | ~10-20 MB   |
+| `--aot`       | ~8 MB     | ~8 MB       | ~8 MB       | ~8 MB       |
 
-SingleFile mode bundles the entire .NET runtime and all native libs into the executable. AOT compiles to native code with much smaller footprint but needs a working AOT toolchain on the build host (clang/lld on Linux, MSVC on Windows). AOT is **experimental** in Nebra - reflection-heavy code paths in `Nebra.Runtime` may need additional `DynamicallyAccessedMembers` annotations to survive trimming.
+SingleFile mode bundles the entire .NET runtime and all native libs into the executable. AOT compiles to native code with much smaller footprint but needs a working AOT toolchain on the build host (clang/lld on Linux, MSVC on Windows). It cannot put the native Lua library into the executable: `liblua54.so` (`liblua54.dylib`, `lua54.dll`) is written next to it and has to be shipped with it. AOT is **experimental** in Nebra.
 
 ---
 
@@ -127,11 +125,11 @@ SingleFile mode bundles the entire .NET runtime and all native libs into the exe
 
 | Flag             | Default                              | Purpose                                              |
 |------------------|--------------------------------------|------------------------------------------------------|
-| `--out <path>`   | `./<name>` (`.exe` on Windows)        | Output binary path                                   |
+| `--out <path>`   | `./<name>` (`.exe` on Windows)        | Output binary path; its directory is created         |
 | `--name <s>`     | `config.Name` or entry basename       | Application name (AssemblyName + filename)           |
-| `--target <rid>` | Current RID                          | .NET RID; see table above                            |
+| `--target <rid>` | This machine                         | .NET RID; see table above                            |
 | `--aot`          | off                                  | Native AOT compilation (experimental)                |
-| `--keep-build`   | off                                  | Don't delete the temp launcher dir after success    |
+| `--keep-build`   | off                                  | Keep the temp directory, also after a failure        |
 
 ---
 

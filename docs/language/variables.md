@@ -15,6 +15,30 @@ local a, b, c = 1, 2, 3
 local typed_a: number, typed_b: string = 1, "two"
 ```
 
+## Scope
+
+A local can be used from the statement after its declaration to the end of its block. Its own value
+and everything above still see what the name meant before:
+
+```nebra
+local size = 1
+
+do
+    print(size)              -- 1, the outer one
+    local size = size + 1
+    print(size)              -- 2
+end
+
+local print = print          -- the built-in function under a local name
+```
+
+A name can be declared once per scope; `local size` twice in the same block is an error. `_` may be
+declared any number of times. Locals and functions may take the name of a built-in such as `type`,
+which then means the new one. Classes, enums and interfaces cannot.
+
+Classes, enums and interfaces can be declared in blocks and functions as well and are known there
+only. `import`, `export` and `extend` belong at the top level of a file.
+
 ## Mutability
 
 By default, variables are mutable. With `immutable_default = true` in config, variables are immutable by default:

@@ -22,7 +22,7 @@ nanos-world-types = "@nebra-lang/nanos-world@^1"
 # Straight from git
 nebra-strings = "github:DasDarki/nebra-strings@v1.2.0"
 
-# Inline table - same fields as a [packages.<name>] block
+# Inline table
 lua-math = { git = "https://example.com/lua-math.git", tag = "v0.5.0" }
 
 # Local checkout for development
@@ -33,9 +33,13 @@ my-utils = "file:../my-utils"
 nebra-bench = "github:DasDarki/nebra-bench@v0.3.0"
 
 [peer_dependencies]
-# Required by libraries, not auto-installed
+# Needed next to this package, not installed with it
 nebra-core = ">=1.0.0"
 ```
+
+The key is the name the package is installed and imported under: `name` or `@scope/name`, without path separators or a leading dot. `[dependencies]` of a package are installed with it, its `[dev_dependencies]` are not. A package names what it expects its user to have in `[peer_dependencies]`; after an install Nebra warns about every peer that is missing or has a version outside of the range.
+
+When several packages ask for the same name, one version is installed for all of them: the one the project itself declares, else the one asked for first. Nebra warns when that version is not in the range of the others.
 
 ---
 
@@ -50,15 +54,35 @@ nebra-core = ">=1.0.0"
 | `github:owner/repo@v1`                 | `https://github.com/owner/repo.git#v1`               |
 | `github:owner/repo/sub/dir@v1`         | One package inside a monorepo (sparse-checked subdir)|
 | `gh:owner/repo[@ref]`                  | Shorthand for `github:...`                           |
+| `gitlab:`, `bitbucket:`, `codeberg:`, `sr.ht:` | The same for repositories on these hosts     |
 | `https://example.com/foo.git`          | Direct git URL, default branch                       |
 | `https://example.com/foo.git#v1.0`     | Direct git URL, specific ref                         |
+| `git@example.com:owner/foo.git`        | Git over SSH, also as `ssh://git@example.com/owner/foo.git` |
 | `file:../local-path`                   | Symlink / copy of a local directory                  |
 | `{ git = "...", tag = "v1" }`          | Inline table form, same fields as the spec strings   |
 | `{ git = "...", branch = "main" }`     | Branch instead of tag                                |
 | `{ git = "...", rev = "abc1234" }`     | Specific commit SHA                                  |
 | `{ git = "...", subdir = "pkgs/x" }`   | Package living in a subdirectory of the repo         |
 
-A ref can be a branch, a tag, or a commit SHA. Tags are preferred for reproducibility.
+A ref can be a branch, a tag, a commit SHA or a version range. Tags are preferred for reproducibility.
+
+A `file:` path starts from the directory of the `nebra.toml` that declares it, in a dependency as well. In a package that comes from git it means another directory of the same repository, which is installed from the same commit; it cannot lead out of the repository.
+
+### Version ranges
+
+Ranges pick the highest matching tag of the repository. Tags are versions when they have all three numbers, with or without a leading `v`.
+
+| Range              | Allows                                                    |
+|--------------------|-----------------------------------------------------------|
+| `^1.2.3`, `^1.2`, `^1` | From that version up to the next major one; `^0.2.3` stays below `0.3.0` |
+| `~1.2.3`, `~1.2`   | From that version up to the next minor one                |
+| `>=1.2`, `>1.2`, `<=1.2`, `<2`, `=1.2.3` | What the comparison says            |
+| `>=1.2 <2`         | Versions all of the comparisons hold for                  |
+| `1.x`, `1.2.*`     | Any version with these numbers                            |
+| `*`, `latest`      | Any version                                               |
+| `1.2.3`, `v1`      | The tag of that name, with or without its `v`; else the versions with these numbers |
+
+Pre-releases such as `v2.0.0-rc.1` are only picked by a range that names one of the same version.
 
 ### Monorepos (multiple packages in one repo)
 
@@ -90,9 +114,9 @@ nebra add github:owner/lua-math@v0.5.0 --dev
 nebra remove lua-math
 ```
 
-`nebra add` mutates `nebra.toml` via a roundtrip TOML parser (Tomlyn `DocumentSyntax`) - **your formatting and comments are preserved**. If the resulting spec is ambiguous with an inline-table form already present, the inline table is upgraded; otherwise a string form is appended.
+`nebra add` changes only the entry itself in `nebra.toml` - **your formatting and comments are preserved**, whether the dependencies are a table, an inline table or dotted keys. It installs the package at the newest version the specifier allows. When the package or one of its dependencies cannot be installed, `nebra.toml` and `nebra.lock` stay as they were. A package that is a development dependency moves to `[dependencies]` when it is added without `--dev`, and the other way around.
 
-After mutation, the installer runs - you get the new package in `nebra_modules/` immediately.
+`nebra remove` takes the name in `nebra.toml` or what the package was added as, such as `github:owner/lua-math`.
 
 ---
 
@@ -100,18 +124,18 @@ After mutation, the installer runs - you get the new package in `nebra_modules/`
 
 `nebra install` (or `nebra add`'s implicit install) runs five stages:
 
-1. **Resolve** - every spec is normalized into a `(name, gitUrl, ref)` triple. Registry names are looked up in the registry's index (cached for a day at `~/.nebra/cache/registry/index.json`, refresh with `nebra pm refresh-registry`).
-2. **Fetch** - each unique `(gitUrl, ref)` is fetched into a bare-clone cache under `~/.nebra/cache/git/`. Subsequent fetches reuse the cache. Use `--no-cache` to force a fresh clone.
+1. **Resolve** - every dependency that `nebra.lock` pins keeps its commit. The others are looked up: Registry names are looked up in the registry's index (cached for a day at `~/.nebra/cache/registry/index.json`, refresh with `nebra pm refresh-registry`).
+2. **Fetch** - repositories are cloned into a cache under `~/.nebra/cache/git/` and only updated when a dependency is not pinned yet or its commit is missing. `nebra pm prune` empties the cache.
 3. **Materialize** - each package is checked out into the **store** at `~/.nebra/store/<host>/<owner>/<repo>/<commit>/`, shared by every project.
 4. **Link** - the store directory is linked into `<project>/nebra_modules/<name>/`. On Linux/macOS this is a symlink; on Windows it's a junction (or a copy on filesystems that don't support junctions).
-5. **Transitive resolve** - the freshly installed package's own `nebra.toml` is read; its `[dependencies]` are processed the same way. Versions are de-duplicated by `(name, resolved-ref)`.
+5. **Transitive resolve** - the freshly installed package's own `nebra.toml` is read; its `[dependencies]` are processed the same way. There is one version per name.
 
 Output:
 
 ```
 $ nebra install
-  resolved nebra-strings -> github:DasDarki/nebra-strings@v1.2.0
-  resolved lua-math    -> file:../lua-math@
+  resolved nebra-strings -> github:DasDarki/nebra-strings@4f1c2ab9 (v1.2.0)
+  resolved lua-math -> file:../lua-math
 Installed 2 package(s) into nebra_modules/.
 ```
 
@@ -119,36 +143,53 @@ Installed 2 package(s) into nebra_modules/.
 
 ## The lockfile (`nebra.lock`)
 
-After every successful install, Nebra writes `nebra.lock` next to `nebra.toml`. It pins every transitively-resolved `(name, git, ref, commit, integrity)` tuple. Commit it to source control - `nebra install --frozen` (CI mode) refuses to drift from the lockfile.
+After every successful install, Nebra writes `nebra.lock` next to `nebra.toml`. It pins the commit and the contents of every package, those of dependencies included. Commit it to source control, so everyone gets the same code.
 
 ```toml
-# nebra.lock v1
 version = 1
 
-[[package]]
-name = "nebra-strings"
-git = "https://github.com/DasDarki/nebra-strings.git"
-ref = "v1.2.0"
-commit = "abcdef1234..."
+[[packages]]
+name = "nanos-world-types"
+spec = "@nebra-lang/nanos-world@^1"
+source = "github:nebra-lang/nanos-world-types@^1"
+resolved = "github:nebra-lang/nanos-world-types"
+commit = "1f0c5e7d..."
+version = "v1.4.0"
 integrity = "sha256-..."
+deps = []
 
-[[package]]
+[[packages]]
 name = "lua-math"
-git = "file:/path/to/lua-math"
+spec = "file:../lua-math"
+resolved = "file:../lua-math"
+commit = ""
+integrity = ""
+deps = []
 ```
+
+`spec` is the specifier as it is declared and `source` the repository the registry had for it. A package in a directory of its repository has a `subdir`. Local directories are not pinned: they are installed as they are.
+
+- **`nebra install`** keeps the pinned commits, whatever their branch or range would mean today, and adds what is new in `nebra.toml`. Changing a specifier resolves that dependency again.
+- **`nebra pm update [<name>...]`** gives up the pins of all or the named dependencies and moves them to the newest commit their specifiers allow.
+- **`nebra install --frozen`** is for CI: it installs what the lockfile pins and never changes it. A lockfile that is missing, cannot be read or does not match `nebra.toml` is an error.
+- **`nebra install --offline`** uses the store and the caches alone. A dependency that is not pinned is resolved from the cached clone, and one that is not there is an error.
+
+An install fails when the contents of a package do not match its `integrity`, or when its files in the store were changed afterwards. `nebra pm prune <spec>` fetches the package again.
 
 ---
 
 ## How dependencies are seen by the compiler
 
-After install, the compiler discovery (Phase 4) walks `nebra_modules/`:
+After install, the compiler reads `nebra_modules/`:
 
-- Every `<pkg>/init.neb` or `<pkg>/init.lua` becomes the entry for `import { x } from "<pkg>"`.
-- Every `<pkg>/<sub>.neb` (or `.lua`) becomes addressable as `import { x } from "<pkg>/<sub>"`.
+- `import { x } from "<pkg>"` takes its types from `<pkg>/init.d.neb` or `<pkg>/init.neb`, and its code from `<pkg>/init.lua`. Scoped packages are imported with their scope, `"@scope/name"`.
+- `import { x } from "<pkg>/<sub>"` does the same with `<pkg>/<sub>.d.neb`, `.neb` and `.lua`.
 - `.d.neb` files in any installed package are loaded as type-only declarations - their types become available to the type checker, but no Lua code is generated for them.
-- Each package's own `[scripts]` annotations are loaded (provided you used `--allow-scripts`).
+- The annotation files a package lists under `annotations` are loaded.
 
-This means a pure-Lua package can ship without any Nebra source - just a `.lua` entry point and an `.d.neb` next to it (the [`examples/lua-math/`](https://github.com/nebra-lang/nebra/tree/master/examples/lua-math) example shows the pattern).
+A dependency is not compiled with your project: the `.neb` sources of a package only provide types, and the package has to ship the Lua it was built to. The compiler warns when a value is imported from a package that has no `.lua` file for the module.
+
+A pure-Lua package can ship without any Nebra source - just a `.lua` entry point and an `.d.neb` next to it (the [`examples/lua-math/`](https://github.com/nebra-lang/nebra/tree/master/examples/lua-math) example shows the pattern).
 
 ---
 
@@ -159,9 +200,11 @@ A dependency can declare scripts in its own `nebra.toml`:
 ```toml
 # In nebra_modules/foo/nebra.toml
 [scripts]
-install = ["echo 'building native helpers...'", "make native"]
-postinstall = ["./scripts/copy-assets.sh"]
+pre_install = ["echo 'building native helpers...'", "make native"]
+post_install = ["./scripts/copy-assets.sh"]
 ```
+
+`pre_install` runs in the package's directory in the store before it is linked, `post_install` in `nebra_modules/<name>` afterwards. Every command is handed to the shell (`sh`, `cmd` on Windows) as it is written, with its quotes and variables.
 
 These are **disabled by default** - Nebra does not run arbitrary code from dependencies unless you opt in:
 
@@ -193,7 +236,7 @@ The CLI caches the index for a day; a name it does not have refreshes it, so a p
 ### Publishing your own package
 
 1. Have a `nebra.toml` with a `name` in a public GitHub repository, at its root or in a directory of a monorepo.
-2. Either ship `.neb` sources (run through the consumer's compiler) or pre-built `.lua` + `.d.neb` (faster install, no consumer needs to recompile yours).
+2. Commit the built `.lua` files together with the `.neb` sources or `.d.neb` declarations that give them types. A package is not compiled by the projects that use it; with `source = "."` and `output = "."` the Lua is written right next to the sources.
 3. Log in once and publish:
 
 ```bash
@@ -221,8 +264,8 @@ Every package lives in a scope, `@scope/name`, and a scope belongs to GitHub acc
 
 | Path                                  | Purpose                                              |
 |---------------------------------------|------------------------------------------------------|
-| `~/.nebra/cache/git/`                 | Bare-clone cache, deduplicated per git URL           |
-| `~/.nebra/store/<host>/<owner>/<repo>/<commit>/` | Materialized checkout, shared across projects |
+| `~/.nebra/cache/git/`                 | Bare-clone cache, one per repository                 |
+| `~/.nebra/store/<host>/<owner>/<repo>/<commit>/` | Materialized checkout, shared across projects; `<commit>@<directory>` for a package in a directory |
 | `~/.nebra/cache/registry/index.json`  | Registry index cache (refreshed by `nebra pm refresh-registry`) |
 | `~/.nebra/credentials.json`           | The GitHub login of `nebra login`, readable only by you |
 | `<project>/nebra_modules/<name>/`       | Link to the store; what the compiler reads from      |

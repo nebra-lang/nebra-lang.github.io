@@ -51,9 +51,10 @@ Libraries usually have no `entry` at all, because they are imported rather than 
 
 ### generate_declarations
 
-When true, the compiler writes a `.d.neb` file alongside the compiled Lua describing the public
-types of the project. Other Nebra projects that depend on this one read that file to type-check calls
-into it. Turn it on for libraries, and leave it off for applications that nobody imports.
+When true, which is the default, the compiler writes a `.d.neb` file next to the compiled Lua
+describing everything the project exports. Other Nebra projects that depend on this one read that file
+to type-check calls into it when the package comes without its sources. Turn it off for applications
+that nobody imports.
 
 See [declaration files](../language/declarations.md) for the format.
 
@@ -66,21 +67,25 @@ nebra build
 Reads `nebra.toml`, compiles every `.neb` under `source`, and writes the result under `output`. If any
 file fails to compile, nothing is written. A partially compiled project is never left on disk.
 
+A few directories under `source` are left out: hidden ones, links to other directories,
+`nebra_modules`, `node_modules`, and the `bin` and `obj` next to a .NET project file. Apart from
+installed packages, a module in one of them is still compiled when another file imports it.
+
 You can also compile specific files without a full project:
 
 ```bash
 nebra build src/foo.neb src/bar.neb
 ```
 
-In this mode the compiler still picks up a `nebra.toml` if one is next to the files, so your target
-and code options still apply.
+The compiler uses the `nebra.toml` of the project the files are in, so your target, output directory
+and code options still apply. Modules the files import are compiled along with them.
 
 ## Running
 
 ```bash
 nebra run                  # compile the project and execute `entry`
-nebra run src/scratch.neb  # compile and run one file, output goes to a temp dir
-nebra run -- alpha beta    # forward arguments to the script via the global `arg` table
+nebra run src/scratch.neb  # compile and run one file and what it imports, output goes to a temp dir
+nebra run -- alpha beta    # forward arguments to the script via the global `arg`, a `string[]`
 ```
 
 `nebra run` uses the Lua 5.4 interpreter embedded in the `nebra` binary, so it works on a machine with
@@ -120,8 +125,9 @@ preset = "strict"                # "strict" or "relaxed"
 globals = ["lib/engine.d.neb"]   # declaration files loaded into every compilation
 ```
 
-`extends` merges parent files in order, with the local file winning on conflicts. It chains
-transitively, up to a depth of ten.
+`extends` fills in what the local file leaves open. When several of the files have a setting, the
+first one in the list wins; lists are joined. The files can extend others in turn. A missing file is
+an error.
 
 `preset = "strict"` turns on the stricter rules in one line: no `any`, strict nil checking,
 immutable-by-default variables and explicit exhaustive matching. You can still override individual
