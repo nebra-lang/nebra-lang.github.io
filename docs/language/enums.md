@@ -23,7 +23,7 @@ end
 Compiles to:
 
 ```lua
-local Color = {Red = 0, Green = 1, Blue = 2}
+local Color = { Red = 0, Green = 1, Blue = 2 }
 ```
 
 ## Explicit Values
@@ -36,6 +36,8 @@ enum HttpStatus
 end
 ```
 
+A member without a value continues from the one before it. Declaring a member twice is an error.
+
 ## String Enums
 
 ```nebra
@@ -47,13 +49,21 @@ enum Direction
 end
 ```
 
-String enums compile to a bidirectional lookup table:
+String enums compile to a table as well:
 
 ```lua
-local Direction = {Up = "up", Down = "down", Left = "left", Right = "right"}
-Direction["up"] = "Up"
-Direction["down"] = "Down"
--- ...
+local Direction = { Up = "up", Down = "down", Left = "left", Right = "right" }
+```
+
+An enum maps names to values, not the other way round. To find the name of a value, build the table you need:
+
+```nebra
+local names: { [string]: string } = {}
+for name, value in pairs(Direction) do
+    names[value] = name
+end
+
+print(names["up"])          -- Up
 ```
 
 ## Usage
