@@ -92,6 +92,21 @@ function ENT:Touch(other)        -- other: Entity, from ENT's Touch field
 end
 ```
 
+Both forms are checked like the assignment `T.field = function(...)`: where `T` has a type, because it is annotated,
+an object or a table of the runtime, a function that does not fit the field is an error, and so is a name the type of
+an annotated variable or an object does not have:
+
+```nebra
+local handlers: { run: (count: number) -> number } = { run = function(count) return count end }
+
+function handlers.run(count) return count + 1 end           -- count: number
+function handlers.run(text: string): string return text end -- error E2001
+function handlers.stop() end                                -- error E403D: no such field
+```
+
+A table without an annotation takes new functions, see [Fields Added Later](tables.md#fields-added-later), and so do
+the tables of the runtime, such as `string`.
+
 ## Anonymous Functions
 
 ```nebra

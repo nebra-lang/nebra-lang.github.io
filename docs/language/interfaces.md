@@ -104,6 +104,8 @@ interface Storable extends Serializable
 end
 ```
 
+A class, an enum or a [contract](./contracts.md) cannot be extended by an interface (E406B).
+
 ## Implementing Interfaces
 
 Classes declare which interfaces they implement:
@@ -133,6 +135,11 @@ when the interface says so. Missing members produce an error:
 ```
 Error: Class 'Document' does not implement interface member 'save' from 'Storable'
 ```
+
+An interface only exists while compiling. Its name is written where a type is, after `:`, `is` and `implements`, and
+is no value: `print(Drawable)` or `Drawable.draw()` is an error (`E4069`), and the same goes for
+[contracts](./contracts.md) and type parameters. A `declare interface` describes something the host provides, so its
+name can be used. [`reflect.Of(Drawable)`](../advanced/reflection.md) describes an interface at runtime.
 
 ## Multiple Interfaces
 

@@ -88,6 +88,10 @@ fetchData("a", function(response: string): nil
 end)
 ```
 
+It stands behind the last parameter, so an optional one that is left out has to be written as `nil`. The compiler checks
+the function against the results of the call, whose types its parameters take when they have none. Anything else at this
+place is an error, as are further arguments.
+
 An async function taking `...` cannot be given such a function, because it is one more argument. Await it instead.
 
 ## Async Functions as Values

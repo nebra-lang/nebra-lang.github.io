@@ -70,8 +70,10 @@ local name = "World"
 local greeting = "Hello " + name + 1    -- "Hello World1"
 ```
 
-This compiles to `"Hello " .. tostring(name) .. 1`. The other side is a string, a number or a value typed `any`, which may
-be anything at runtime; write `tostring(value)` for a boolean, a table or an object. Without a string on either side `+` adds numbers. That includes two values typed `any`: give one of them the type `string`, or use `..`.
+This compiles to `"Hello " .. tostring(name) .. 1`, so the other side may be a value of any type: a boolean, a table,
+an object, or `nil`, which gives `"Hello nil"` also with [`strict_nil`](./nilability.md#strict-nil-mode). An object on
+the left whose class has an `operator +` decides itself, and `..` only takes strings and numbers, as in Lua. Without a
+string on either side `+` adds numbers. That includes two values typed `any`: give one of them the type `string`, or use `..`.
 [`concat_operator`](../advanced/configuration.md#code---codegen-tweaks) chooses another symbol or turns this off.
 
 ## Methods of Strings
@@ -87,3 +89,6 @@ print(("%d%%"):format(50))              -- 50%
 
 They are written the same way in Lua, without a call of `string.upper`. A method that an
 [`extend string`](./classes.md#extensions) block adds under the same name is taken instead.
+
+A string has no elements, so `name[1]` is an error (E2002), where Lua gives `nil`. `name:sub(1, 1)` is the first
+character. A string cannot be changed either: `name[1] = "N"` is the same error.

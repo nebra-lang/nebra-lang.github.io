@@ -186,7 +186,7 @@ file of the project or of a package takes the place of the built-in `utf8`.
 declare type Partial<T>
 ```
 
-Only the compiler's own types can be declared like this. A declaration of the same name in your code, such as `interface Pick`, takes the place of the built-in one.
+Only the compiler's own types, `Partial`, `Required`, `Pick` and `Omit`, can be declared like this; any other name is an error (E406C). A type of your own is described with `declare interface`. A declaration of the same name in your code, such as `interface Pick`, takes the place of the built-in one.
 
 ## Module Declarations with Classes
 

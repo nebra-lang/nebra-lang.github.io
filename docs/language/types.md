@@ -254,7 +254,7 @@ end
 
 A literal type is used like its base type, so `mode .. "!"`, `#mode` and `level + 1` work, and it fits wherever its base type does. A plain `string` does not fit a literal type, since it may hold any text. A literal keeps its literal type only where one is expected; `local name = "fast"` is still a `string`.
 
-Comparing with a value the type does not hold is a warning (E2030), since a misspelled `mode == "fsat"` would never be true.
+Comparing with a value the type does not hold is a warning (E2030), since a misspelled `mode == "fsat"` would never be true. So is comparing values of two enums, or of two other types that have nothing in common, unless both of them may be `nil` and equal by that: without [`strict_nil`](./nilability.md) that is every variable.
 
 ## `keyof` and Indexed Access Types
 
@@ -393,7 +393,7 @@ local age: number = record:get("age")
 record:get("email")                             -- error: expected '"name" | "age"', but got '"email"'
 ```
 
-Inside the body of a generic function, class, method or interface default, a type parameter stands for one type the caller chooses. Only a value of that type parameter fits it, and it fits only what its bounds fit:
+Inside the body of a generic function, class, method or interface default, a type parameter stands for one type the caller chooses. It is no value, so `return T` is an error (`E4069`). Only a value of that type parameter fits it, and it fits only what its bounds fit:
 
 ```nebra
 local function wrap<T>(value: T): T

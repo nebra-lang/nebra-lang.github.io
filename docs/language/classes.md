@@ -46,9 +46,26 @@ Animal.create("Buddy")            -- static method (dot syntax)
 > The [`@overrideCtor`](../advanced/annotations.md#compiler-builtins) builtin rewrites
 > the **codegen** to match the runtime's convention, but the **source** must
 > still write `new`. A bare `ClassName(args)` is parsed as a function call
-> and rejected by the type checker (`expected 'function', but got 'class<…>'`).
+> and rejected by the type checker (`expected 'function', but got 'class Animal'`).
 > This makes the constructor call site visually distinct from every other
 > function call and keeps the parser unambiguous.
+
+The name of a class is a value as well: the class itself, with its static members. It can be kept in a variable, held
+in a table or passed on, but it is not one of its instances, so it does not fit where one is expected:
+
+```nebra
+local function rename(animal: Animal, name: string): nil
+    animal.name = name
+end
+
+local kinds: { [string]: table } = { animal = Animal }
+print(kinds.animal == Animal)     -- true
+rename(new Animal("Rex", 5), "Bo")
+-- rename(Animal, "Bo")           -- E2001: expected 'Animal', but got 'class Animal'
+```
+
+`any`, `table`, a variable without a type and a type parameter take a class, and so does an interface whose members
+are all static members of the class.
 
 ### Lua Output
 
@@ -395,7 +412,7 @@ local opened = Connection.open("db")      -- fine
 
 A class whose constructors are all local cannot be extended either, since the subclass would have
 to call one. With [overloads](#constructor-overloads), each constructor may be local or not on its
-own.
+own. A subclass calls one of the others then: `super(...)` with the arguments of a local one is the same error.
 
 ## Private Members
 
@@ -610,7 +627,32 @@ operator also wins over string concatenation: although `+` concatenates strings 
 (`concat_operator`), a class whose `operator +` accepts a `string` handles `price + "0.03"` itself.
 
 `operator ==` may take a value that is no table, as in `operator ==(other: number): boolean`. Comparing with `nil`
-never calls it. Where Lua would not call the operator itself, the compiler does.
+never calls it. Where Lua would not call the operator itself, the compiler does, also in the arms of a `match`.
+
+The operators of a class work on a value typed `Vector2?` too, like its methods. With
+[`strict_nil`](./nilability.md#strict-nil-mode) the value has to be known not to be `nil` first (E2006), except for
+`==` and `~=`. On a union every type in it needs the operator, and the result is what any of them gives:
+
+```nebra
+class Circle
+    radius: number = 2
+    operator *(factor: number): number return self.radius * factor end
+end
+
+class Label
+    text: string = "ab"
+    operator *(count: number): string return self.text:rep(count) end
+end
+
+local function double(value: Circle | Label | number): number | string
+    return value * 2
+end
+
+print(double(new Circle()), double(new Label()), double(5))    -- 4    abab    10
+```
+
+`==` is allowed on a union in which only some types have the operator. If one of them takes a value that is no table,
+the others have to take it as well: the compiler cannot tell which operator it would call.
 
 ### Operators per Target
 
@@ -623,6 +665,7 @@ class's method, and so are `#` and `pairs` on Lua 5.1 and LuaJIT, which ignore t
 |---|---|---|---|---|---|
 | `+` `-` `*` `/` `%` `^` `..`, unary `-` | yes | yes | yes | yes | yes |
 | `==` `~=` `<` `<=` `>` `>=` between instances | yes | yes | yes | yes | yes |
+| `==` `~=` between an instance and a value that is no table | always `false` and `true` | always `false` and `true` | always `false` and `true` | always `false` and `true` | always `false` and `true` |
 | `[]`, `[]=`, `()` | yes | yes | yes | yes | yes |
 | `//` | fails when it runs | fails when it runs | yes | yes | fails when it runs |
 | `&` `\|` `~` `<<` `>>`, unary `~` | compile error | compile error | yes | yes | fails when it runs |
@@ -636,6 +679,12 @@ The metamethods written as [methods](#rules-for-operators) behave like this:
 | `__pairs` | where the class is known | yes | yes | yes | where the class is known |
 | `__close`, called for [`<close>` variables](./variables.md) | yes | yes | yes | yes | yes |
 | `__gc` | never runs, a warning says so | yes | yes | yes | never runs, a warning says so |
+
+With an [`index_base`](../advanced/configuration.md) other than 1, a number used as the key of a value typed `any` is
+taken for the index of a list and shifted, so `operator []` gets `4` for `value[3]` with `index_base = 0`.
+
+The type of the left side also decides about `==` with a value that is no table: on a value typed as an interface, or as
+a base class that has no such operator, it is `false` even if the class of the object declares one.
 
 Where the class is not known, tell the compiler with a type annotation, `as` or a type check.
 
@@ -681,7 +730,7 @@ print(greet("bob"))      -- calls operator (), "hi bob"
   `store.data` is read and written on the instance, so constructors and field
   defaults are never routed to the operators.
 - The key reaches the operator as written. `index_base` only shifts the indexes
-  of arrays.
+  of arrays, and the keys of values typed [`any`](#operators-per-target).
 - `operator ()` takes any parameters and can be overloaded like a method.
   Calling the class itself, as in `Greeter()`, stays an error: instances are
   created with `new`.

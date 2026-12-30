@@ -36,8 +36,8 @@ if name ~= nil then
 end
 ```
 
-Strict nil mode also requires every instance field whose type does not allow nil to be
-initialized: by a default value, or by an assignment on every path of the constructor.
+Strict nil mode also requires every field whose type does not allow nil to be initialized: by a
+default value, or for a field of the instances by an assignment on every path of the constructor.
 Otherwise the field would start as nil:
 
 ```nebra
@@ -46,6 +46,7 @@ class Account
     owner: string               -- fine: assigned in the constructor
     note: string?               -- fine: may be nil
     balance: number = 0         -- fine: has a default
+    static bank: string         -- error: a static field needs a default
 
     constructor(owner: string)
         self.owner = owner
@@ -53,8 +54,9 @@ class Account
 end
 ```
 
-An assignment in a method the constructor calls does not count; give such a field a default or
-make it nullable.
+`self["owner"] = owner` counts like `self.owner = owner`, and a path that ends in an error needs no
+assignment, since it creates no instance. An assignment in a method the constructor calls does not
+count; give such a field a default or make it nullable.
 
 ## Non-Nil Assertion (`!`)
 

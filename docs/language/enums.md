@@ -78,6 +78,30 @@ if c == Color.Green then
 end
 ```
 
+`Color` is the table with the members, `Color.Red` a value of the type `Color`. A parameter of that type takes one of
+the members but not `Color` itself, and a value has no members: `c.Green` is an error. Where a table is expected,
+`Color` fits as one:
+
+```nebra
+local function paint(color: Color): nil
+    print(color)
+end
+
+local function count(members: { [string]: number }): number
+    local total = 0
+    for _ in pairs(members) do total++ end
+    return total
+end
+
+paint(Color.Green)          -- 1
+print(count(Color))         -- 3
+-- paint(Color)             -- E2001: expected 'Color', but got 'enum Color'
+```
+
+An enum is fixed: assigning to `Color`, to `Color.Red` or to a new member, `Color.Red++` and `function Color.name()`
+are errors (E406A), for a `declare enum` as well. A function about its values stands on its own, and values that change
+belong into a table.
+
 ## Enums in Match
 
 ```nebra

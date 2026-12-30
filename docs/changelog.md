@@ -275,6 +275,7 @@ All notable changes to Nebra are listed here, newest first. Entries under **Brea
 - An extension applies to every value that fits the type it names: `extend { x: number }` to tables and objects with more fields, `extend (number) -> number` whatever the parameters are called, `extend "left" | "right"` to those literals and `extend table` to every table. Extension operators work on a `T extends Vector`. ([Extended types](language/classes.md#extended-types))
 - Of several extensions that fit, the most specific one is used, whatever the order of files. For a `string` with extensions of `string?` and `string | number` it depended on which file was read first.
 - A value of a type parameter whose bound is a union fits that union: `<S extends "left" | "right">` can be given to a `"left" | "right"`.
+- Tables that hold others many levels deep no longer stop the compiler when they are assigned, listed together or exported, and messages show long types only as deep as they stay readable.
 
 #### Classes, interfaces and annotations
 
