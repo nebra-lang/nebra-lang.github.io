@@ -215,9 +215,22 @@ Values come only from the package itself, `"nanos-orm"`; its other modules can s
 
 ## Import Path Resolution
 
-The import path is passed to the `import_statement` config option (default: `require(%s)`). Paths use forward slashes and no file extension:
+Paths use forward slashes and no file extension. A path is looked up in this order, as a file or as a directory with an `init.neb`:
+
+1. from the directory of the importing file, so `"util"` and `"./util"` both find a file next to it
+2. from the source directory (`source` in `nebra.toml`)
+3. in `nebra_modules/`, where a package goes by the name it is installed as
+4. in the directories of [`[code] libs`](../advanced/configuration.md#code---codegen-tweaks)
+
+The generated Lua names a module of the project by its path from the output root, however the import is written, so a module is loaded once and `require` finds it from every directory:
 
 ```nebra
-import { Foo } from "lib/foo"        -- require("lib/foo")
-import Bar from "src/components/bar"  -- require("src/components/bar")
+-- src/game/player.neb
+import { Item } from "./item"        -- require("game/item")
+import { log } from "../util/log"    -- require("util/log")
+import { trim } from "nebra-strings" -- require("nebra-strings")
 ```
+
+The options [`import_statement`, `import_extension` and `import_path`](../advanced/configuration.md#code---codegen-tweaks) adapt this to hosts with a loader of their own.
+
+A file outside of the source directory is not part of the build, so importing a value from it is an error. `import type` works, and so do the directories in `[code] libs`, whose modules the host has to provide.

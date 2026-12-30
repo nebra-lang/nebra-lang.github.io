@@ -236,7 +236,7 @@ The CLI caches the index for a day; a name it does not have refreshes it, so a p
 ### Publishing your own package
 
 1. Have a `nebra.toml` with a `name` in a public GitHub repository, at its root or in a directory of a monorepo.
-2. Commit the built `.lua` files together with the `.neb` sources or `.d.neb` declarations that give them types. A package is not compiled by the projects that use it; with `source = "."` and `output = "."` the Lua is written right next to the sources.
+2. Commit the built `.lua` files together with the `.neb` sources or `.d.neb` declarations that give them types. A package is not compiled by the projects that use it; with `source = "."` and `output = "."` the Lua is written right next to the sources. When the package has more than one module, set `name` to its full name, `"@you/your-lib"`, and `[code] import_path = "package"`, so its modules find each other inside of `nebra_modules/` ([`import_path`](../advanced/configuration.md#code---codegen-tweaks)).
 3. Log in once and publish:
 
 ```bash

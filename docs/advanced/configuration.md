@@ -249,7 +249,7 @@ alt_boolean_operators = true   # default true
 semicolons = "optional"        # default "optional"
 import_statement = "require(%s)"  # default "require(%s)"
 import_extension = ""          # default ""
-import_path = "relative"       # default "relative"
+import_path = "root"           # default "root"
 strip_unused = true            # default true
 libs = []                      # default []
 auto_imports = []              # default []
@@ -277,7 +277,9 @@ auto_imports_emit = true       # default true
 - **`import_statement`** - pattern emitted for every Nebra `import`.
   `%s` is replaced with the **quoted** module path string. Override to
   integrate with a custom module loader (e.g. `"__require(%s)"` or
-  `'Package.Require(%s)'`).
+  `'Package.Require(%s)'`). A statement beginning with `require` gets a
+  warning for a module with a dot in its path, as Lua reads the dot as a
+  directory separator and does not find it.
 - **`import_extension`** - suffix appended to every import path
   before it lands in the `%s` substitution. Nebra *always* strips a
   trailing `.neb` from the source path first - that extension is never
@@ -285,13 +287,22 @@ auto_imports_emit = true       # default true
   loader requires it (e.g. nanos-world: `Package.Require("Foo.lua")`).
   Default empty.
 - **`import_path`** - how imports of the project's own modules are
-  written. `"relative"` keeps the path as the source writes it, such as
-  `../types/Calendar`. `"root"` writes the module's normalized path from
-  the output root, such as `Server/types/Calendar`, so every importer names
-  a module the same way. Use it for loaders that cache modules under the
-  path they are given without resolving it, as nanos world does; there a
-  relative path loads one module once per spelling. Modules of packages and
-  declarations keep the path as written.
+  written.
+  - `"root"` writes the module's path from the output root, such as
+    `Server/types/Calendar`, so every importer names a module the same way
+    and `require` finds it with the output root in `package.path`.
+  - `"package"` puts the [`name`](#name-string-optional) of the project in front, such
+    as `my-lib/types/Calendar`. A library of several modules needs it:
+    its Lua lies in `nebra_modules/my-lib/` of the projects using it. Set
+    `name` to what the package is installed as, with the scope if it has
+    one. `nebra run`, `nebra test` and `nebra compile` know the name in the
+    library itself, too.
+  - `"relative"` keeps the path as the source writes it, such as
+    `../types/Calendar`, for a loader that resolves a path against the file
+    asking for it. Lua's own `require` does not.
+
+  Modules of packages and those declared with `declare module` always keep
+  the path as written.
 - **`strip_unused`** - remove unreferenced locals / functions /
   imports from the generated Lua. Off for friendlier debug output;
   default on for smaller bundles.

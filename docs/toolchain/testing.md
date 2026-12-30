@@ -121,7 +121,7 @@ tests/
 
 `.d.neb` files are always excluded.
 
-A test imports the modules of the project by the names the project itself uses: `import { add } from "math"` finds `src/math.neb`, from `tests/` as well as from a test next to it. `import { add } from "../src/math"` works too, but loads the module a second time when it is also imported as `math`.
+A test imports the modules of the project by the names the project itself uses: `import { add } from "math"` finds `src/math.neb`, from `tests/` as well as from a test next to it. `import { add } from "../src/math"` works too and gives the same module.
 
 ---
 
