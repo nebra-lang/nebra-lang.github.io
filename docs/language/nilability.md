@@ -83,7 +83,11 @@ Call a function only if it's not nil:
 ```nebra
 local result = callback?()
 local value = obj?.method?()
+
+callback?("done")                -- also as a statement
 ```
+
+The arguments are only evaluated when there is a function to call.
 
 ## Nil Coalescing (`??`)
 

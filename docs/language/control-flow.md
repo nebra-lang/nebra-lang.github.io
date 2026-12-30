@@ -197,6 +197,7 @@ end
 ```
 
 - The function and its arguments are evaluated where the `defer` stands; the call runs later. `defer print(x)` prints `x` as it was then.
+- `defer super:close()` defers the method of the base class, and `defer callback?()` a call that only happens when `callback` holds a function at the `defer`.
 - Several defers run in reverse order, the last one first.
 - A `defer` in a loop schedules one call per pass.
 - A function's return values are computed first, then its defers run.
