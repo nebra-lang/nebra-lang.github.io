@@ -221,14 +221,20 @@ fully typed:
 - **`TypeDesc`** - a structural type description. `kind` selects the payload:
   `"primitive"` (`name`), `"named"` (`id`, resolve with `reflect.get`), `"array"`
   (`element`), `"map"` (`key`, `value`), `"union"` (`types`), `"variadic"`
-  (`element`), `"tuple"` (`elements`), `"function"` (`params`, `returns`).
+  (`element`), `"tuple"` (`elements`), `"function"` (`params`, `returns`), `"struct"`
+  (`fields`, for a table type like `{ x: number }`) and `"literal"` (`literal`, the value a type
+  like `"left"` stands for). At most 200 types that are made of others are spelled out in one
+  description; the rest of a larger type is a `"primitive"` with the name `type` returns for it.
 - **`ClassInfo`** - `name`, `fields`, `methods`, optional `isAbstract`, `base`
-  (id), `interfaces` (ids), `annotations`, and `ref` (the class table).
+  (id), `interfaces` (ids), `annotations`, and `ref` (the class table). `fields` are those of an
+  instance; static fields are read through `ref`. Private members are not listed.
 - **`InterfaceInfo`** - like a class but **erased at runtime**, so no `ref`;
   `bases` holds the base-interface ids.
 - **`EnumInfo`** - `members` (`{ name, value }`) plus `ref` (the enum table).
 - **`FunctionInfo`** / **`VariableInfo`** - `params`/`returns` and `type`
-  respectively; `ref` is the function itself, or a getter closure for a variable.
+  respectively; `ref` is the function itself, or a getter closure for a variable. Overloads share
+  one entry, which describes the first of them; its `ref` picks the one that fits the arguments.
+  What a function takes with `...` is its last parameter, named `...` and of the kind `"variadic"`.
 - **`FieldInfo`** / **`MethodInfo`** / **`ParamInfo`** - members of the above,
   each with a `type: TypeDesc`; methods carry `isStatic` / `isAbstract` /
   `isOverride` / `isAsync` flags where relevant.
@@ -248,7 +254,7 @@ enum Rarity
 end
 
 interface Usable
-    function use(): nil
+    method use(): nil
 end
 
 class Weapon implements Usable
@@ -315,7 +321,7 @@ end
   `any`) and need its real runtime type.
 - **Interfaces are erased.** They have a descriptor (so you can read their shape
   and find implementors) but no `ref` - there is no runtime interface object.
-- **Only top-level functions and variables** are recorded, not locals nested
-  inside function bodies.
+- **Only top-level functions and variables** are recorded, `local` ones included, but not those
+  nested inside function bodies.
 - **`mode = "none"` is safe to leave queries against.** Reflection calls still
   compile; they simply return empty results when the registry isn't emitted.

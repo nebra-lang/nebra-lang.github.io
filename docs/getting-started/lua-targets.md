@@ -33,6 +33,10 @@ have it.
 | `<close>` locals | polyfilled | polyfilled | polyfilled | native | polyfilled |
 | `table.unpack` | `unpack` | native | native | native | `unpack` |
 
+Operators and metamethods a class declares work on every target, even where Lua itself has no such operator, as long
+as the compiler knows the class of the operands. [Operators per Target](../language/classes.md#operators-per-target)
+lists what is left to the Lua version when a value is typed `any`.
+
 `continue` does not exist in any Lua version. Nebra always lowers it, using `goto` on runtimes that
 have it and a restructured loop on Lua 5.1.
 

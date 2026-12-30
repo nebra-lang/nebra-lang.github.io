@@ -41,11 +41,13 @@ export function apply(target, args)
 end
 ```
 
-- `targets` lists the kinds of declaration the annotation may be written on (see [Targets](#targets)). A single kind can also be given as `target = "Function"`.
-- `params` declares the arguments by name. Each one has a `type` (`"string"`, `"number"`, `"boolean"` or `"any"`), may be `required`, and may have a `default`. Only constant literals are accepted as arguments.
-- `apply(target, args)` receives the declaration and the validated arguments.
+- `targets` lists the kinds of declaration the annotation may be written on (see [Targets](#targets)). A single kind can also be given as `target = "Function"`. Without either, the annotation is one for global functions.
+- `params` declares the arguments by name (see [Arguments](#arguments)).
+- `apply(target, args)` receives the declaration and the validated arguments, and returns [what takes its place](#what-apply-returns).
 
-Annotation files are compiled with a 1-based index, whatever `index_base` the project uses, and imports are emitted as plain `require` calls.
+The `annotation` table is read by the compiler and never runs, so everything in it is written as a literal.
+
+An annotation file is checked like any other file: a type error, an unknown name or a mistake in its `annotation` table is reported with its line, and ends the build. It cannot use annotations itself, and it knows only the standard library, the `ir` helpers and the modules it imports: the `globals` of the project describe a host the annotation does not run in. It is always compiled for Lua 5.4 with a 1-based index, whatever `target` and `index_base` the project uses.
 
 ---
 
@@ -105,6 +107,33 @@ Positional and named arguments both work:
 
 `args` is a table keyed by parameter name, with defaults filled in, so the handler reads `args.message` however the annotation was written.
 
+Each entry of `params` describes one argument:
+
+| Field | Meaning |
+|---|---|
+| `type` | `"string"`, `"number"`, `"boolean"`, `"table"` or `"any"`. Without it, the argument may be anything. |
+| `default` | The value of an argument that is left out. |
+| `required` | An argument has to be given unless this is `false` or there is a `default`. |
+
+An argument is a literal: a string, a number, `true`, `false`, `nil` or a table of literals. A table is either a list (`{ "a", "b" }`) or has a name for each value (`{ min = 1, max = 5 }`). A name or a calculation is an error, since nothing has a value yet when annotations run. `nil` counts as left out.
+
+```lua
+-- annotations/Column.neb
+export local annotation = {
+    targets = { "ClassField" },
+    params = {
+        name = { type = "string" },
+        size = { type = "number", default = 255 },
+        tags = { type = "table", required = false },
+    }
+}
+```
+
+```lua
+@Column("mail", size = 120, tags = { "unique" })
+mail: string = ""
+```
+
 ---
 
 ## Targets
@@ -114,27 +143,33 @@ Positional and named arguments both work:
 | `Function`         | Global functions                    |
 | `LocalFunction`    | `local function` declarations       |
 | `Variable`         | `local` declarations                |
-| `Parameter`        | Function parameters                 |
+| `Parameter`        | Parameters of functions, methods, constructors and accessors |
 | `Enum`             | `enum` declarations                 |
 | `EnumMember`       | Members of an enum                  |
 | `Class`            | `class` declarations                |
 | `ClassMethod`      | Methods of a class                  |
 | `ClassField`       | Fields of a class                   |
-| `ClassConstructor` | The constructor of a class          |
+| `ClassConstructor` | Constructors of a class             |
 | `ClassAccessor`    | Getters and setters of a class      |
 | `Interface`        | `interface` declarations            |
 | `InterfaceMethod`  | Methods of an interface             |
 | `InterfaceField`   | Fields of an interface              |
 | `Extend`           | `extend` blocks                     |
-| `ExtensionMethod`  | Methods of an `extend` block        |
+| `ExtensionMethod`  | Methods, getters and operators of an `extend` block |
 
-Using an annotation on a kind it does not list is an error.
+Operators of a class are methods. Declarations are found wherever they are written, also inside of functions and blocks.
+
+Using an annotation on a kind it does not list is an error. So is one on a `declare function`, a `declare` variable or a `declare module`: they only describe what the host provides, so there is no code to rewrite. The [builtin annotations](#compiler-builtins) can be written on them. The fields of a [contract](../language/contracts.md) take the rules of contracts only.
 
 ---
 
 ## What `apply` receives
 
-The target is the declaration's IR as a Lua table. `__kind` names the node type (such as `"FunctionDecl"` or `"ClassDecl"`), and every property of the node is a camelCased field: a class has `fields`, `methods` and `annotations`, a field has `name`, `typeAnnotation` and `defaultValue`, a name is `{ name = "...", span = ... }`.
+The target is the declaration's IR as a Lua table. `__kind` names the node type (such as `"FunctionDecl"` or `"ClassDecl"`), and every property of the node is a camelCased field: a class has `fields`, `methods`, `constructors`, `accessors` and `annotations`, a field has `name`, `typeAnnotation` and `defaultValue`, a name is `{ name = "...", span = ... }`. The first constructor of a class is also there as `constructor`.
+
+A function, method, constructor or accessor has its statements in `body`. A `return` at its end is kept apart, in `returnStmt`, so adding to the end of `body` adds in front of it. A new `return` can be written in either place.
+
+What has no form in Lua, such as a documentation comment, is an opaque table `{ __opaque = n }`. Return it as it is.
 
 Annotations run before names and types are resolved. A type written by name, such as `Json<any>` or `DateTime`, therefore arrives with `kind = "Named"`: whether it is a class, an interface or an enum is not known yet.
 
@@ -160,7 +195,31 @@ The member annotations then run on whatever the class annotation returned.
 ## What `apply` returns
 
 - The target itself, changed or not: it replaces the declaration.
-- A list of statements: they replace the declaration, so an annotation can add code before or after it. When further annotations follow on the same declaration, the list has to contain a declaration of the same kind for them to run on.
+- A list: its entries replace the target. A declaration can be replaced by any statements, so an annotation can add code before or after it. A field can be replaced by several fields, a parameter by several parameters, and so on.
+- An empty table: the target is removed.
+
+Returning nothing is an error, as it is nearly always a forgotten `return target`.
+
+```lua
+export function apply(target, args)
+    local registration = ir.exprStmt(ir.call("register", { ir.nameExpr(target.name.name) }))
+    return { target, registration }
+end
+```
+
+When further annotations follow on the same target, the next one runs on the first returned node that is of the same kind as the target. A list without one is an error, unless it is empty. When the declaration is exported, that node is the one that stays exported.
+
+Anything else, such as a node without a required field or a string where an expression belongs, is reported at the annotation with the field and the kind of node it was found in:
+
+```
+error[E500C]: Annotation '@log' returned malformed IR: `expression` of a ExprStmt has to be an expression, but is a string
+```
+
+An error raised by `apply` is reported there as well, with the line of the annotation file:
+
+```
+error[E500B]: Annotation '@log' failed: annotations/log.neb:9: attempt to index a nil value (field 'message')
+```
 
 ---
 
@@ -170,7 +229,7 @@ The global `ir` builds new nodes without bookkeeping node ids:
 
 | Helper | Builds |
 |---|---|
-| `ir.stringLiteral(value)`, `ir.numberLiteral(raw)`, `ir.boolLiteral(value)`, `ir.nilLiteral()` | Literals |
+| `ir.stringLiteral(value)`, `ir.numberLiteral(value)`, `ir.boolLiteral(value)`, `ir.nilLiteral()` | Literals |
 | `ir.nameExpr(name)` | A reference to a name |
 | `ir.call(callee, args)` | A call; `callee` is a node or a name |
 | `ir.methodCall(object, method, args)` | `object:method(args)` |
@@ -181,22 +240,36 @@ The global `ir` builds new nodes without bookkeeping node ids:
 | `ir.exprStmt(expr)`, `ir.returnStmt(values)` | Statements |
 | `ir.param(name, opts)`, `ir.functionDef(params, body, returnStmt)` | Parameters and anonymous functions |
 | `ir.varargExpr()`, `ir.varargMethodCallClosure(object, method)` | `...` and a closure forwarding it |
-| `ir.annotation(name, args)` | An annotation, such as a marker for another annotation or for reflection |
+| `ir.annotation(name, args)` | An annotation, such as a marker for another annotation or for reflection. It is kept, but not run on the target it is added to |
+
+Any other node is a table with the name of its kind in `__kind` and a value for each of its fields:
+
+```lua
+local loop = {
+    __kind = "WhileStmt",
+    condition = ir.nameExpr("isRunning"),
+    body = { ir.exprStmt(ir.call("step")) },
+}
+```
+
+To see the fields of a kind, write the code by hand under an annotation that prints its target.
 
 ---
 
 ## The sandbox
 
-An annotation runs with standard Lua (`string`, `table`, `math`, `pcall`, ...), the `ir` helpers, and `require` for the helper modules it imports. It has no `io`, `os`, `package`, `load`, `dofile` or `debug`: annotations cannot read your filesystem, fetch URLs, or escape the compile.
+An annotation runs with standard Lua (`string`, `table`, `math`, `pcall`, ...), the `ir` helpers, and `require` for the helper modules it imports. It has no `io`, `os`, `package`, `load`, `dofile` or `debug`: annotations cannot read your filesystem, fetch URLs, or escape the compile. One that runs for more than 5 seconds is ended with an error.
+
+What an annotation prints appears on the standard error output while compiling, so it does not mix with the output of `nebra run`.
 
 ---
 
 ## Compiler builtins
 
-A small set of annotations is recognised directly by the compiler. They don't go through annotation files, can't be redefined, and don't need an `annotations` entry in `nebra.toml`. They change compile-time behaviour rather than IR.
+A small set of annotations is recognised directly by the compiler. They don't go through annotation files, can't be redefined, and don't need an `annotations` entry in `nebra.toml`. Their arguments and targets are checked like those of any other annotation. They change compile-time behaviour rather than IR.
 
 - `@side(client | server | shared)` - multiplayer-sandbox execution-side scoping for declarations. See [Sides](./sides.md) for the full mental model.
-- `@reflectable` - records a declaration for [reflection](./reflection.md) under `mode = "annotated"`.
+- `@reflectable` - records a class, interface, enum, function or variable for [reflection](./reflection.md) under `mode = "annotated"`.
 - `@overrideCtor("template")` - overrides how `new ClassName(args)` lowers to Lua. Applied to a `class` (or `declare class`) decl. The template is a format string with two placeholders:
     - `$class` - the resolved class identifier
     - `$args` - the comma-separated rendered arguments
@@ -253,9 +326,9 @@ A small set of annotations is recognised directly by the compiler. They don't go
   ```
 
   Reads and writes then reach them under the rules of the host, and a field the class declares is a key like any other. With `operator []=` calling `self:SetValue(key, value)` and `operator []` calling `self:GetValue(key, nil)`, a declared field lives in the entity's values. A class declaring only one of the two should keep that in mind: a field written through `operator []=` is read back through the host.
-- `@overrideIs("template")` - overrides how `value is ClassName`, `instanceof` and a type pattern in `match` test against a class and the classes extending it, for objects whose class Lua's metatables say nothing about. The template is a Lua condition with two placeholders:
+- `@overrideIs("template")` - overrides how `value is ClassName`, `instanceof` and a type pattern in `match` test against a class and the classes extending it, or against an interface, for objects whose class Lua's metatables say nothing about. The template is a Lua condition with two placeholders:
     - `$value` - the value being tested, which can be anything, `nil` included
-    - `$class` - the resolved name of the class tested against
+    - `$class` - the resolved name of the class tested against, or the name of the interface
 
   The value is evaluated once, even when the template uses it several times. The `nanos-world-types` package uses it to test through `IsA`:
 
@@ -263,6 +336,17 @@ A small set of annotations is recognised directly by the compiler. They don't go
   @overrideIs('(type($value) == "table" or type($value) == "userdata") and $value.IsA ~= nil and $value:IsA($class)')
   declare class Entity
   ```
+
+  Without the annotation, a value is an interface when its class is compiled from Nebra and implements it, which is never the case for an object of the host. An interface describing such objects therefore needs a test of its own. It applies to that interface alone: one that extends it has its own template or the normal test, since a test for `Actor` says nothing about `Pawn extends Actor`.
+
+  ```lua
+  @overrideIs('type($value) == "userdata" and $value:IsA($class)')
+  declare interface Pawn
+      health: number
+  end
+  ```
+
+  A [contract](../language/contracts.md) is tested by its fields, so the annotation cannot be written on one.
 
 ---
 

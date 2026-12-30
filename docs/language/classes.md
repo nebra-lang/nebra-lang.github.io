@@ -55,9 +55,10 @@ Animal.create("Buddy")            -- static method (dot syntax)
 ```lua
 local Animal = {}
 Animal.__index = Animal
+Animal.__name = "Animal"
 
 function Animal.new(name, age)
-    local self = setmetatable({}, Animal)
+    local self = setmetatable({ age = 0 }, Animal)
     self.name = name
     self.age = age
     return self
@@ -85,10 +86,26 @@ class Config
     -- Private field (on every instance, reachable only inside this class)
     local internalCounter: number = 0
 
-    -- Protected field (on the class table, accessible in subclasses)
+    -- Protected field (on every instance, reachable in this class and its subclasses)
     protected debugMode: boolean = false
 end
 ```
+
+A default is evaluated for every new instance, so `items: string[] = {}` gives each its own list. A static
+field is read and written through the class: `Config.version`. Using a field, property or static member that
+way when only instances have it is an error.
+
+## Names of Members
+
+All members of a class share one table with the names of the classes it extends, so a name stands for one
+thing only:
+
+- A class cannot declare a field, a method, a property or a static member under a name it already uses for
+  another kind. Overloads of a method and the getter and setter of a property belong together.
+- A subclass may override a method, a property or a static function. It cannot turn an inherited member into
+  one of another kind, nor declare an inherited field again with another type.
+- A [private](#private-members) member of a base class takes its name too. The subclass cannot use the
+  member, and cannot declare one of that name either.
 
 ## Methods
 
@@ -126,7 +143,7 @@ end
 >   Writing `obj.method(args)` is rejected with `ErrInstanceMethodNeedsColon`
 >   because `.` would leave `self` as `nil` at runtime.
 > - Static methods are stored separately and dispatched via **`Class.method(args)`**
->   (dot). Calling them with a colon is a type error.
+>   (dot). Calling them with a colon is an error.
 >
 > Interface methods are different - see the alert in the [Interfaces](./interfaces.md)
 > doc.
@@ -153,10 +170,10 @@ end
 ```lua
 local Dog = setmetatable({}, { __index = Animal })
 Dog.__index = Dog
+Dog.__name = "Dog"
 
 function Dog.new(name, age, breed)
-    local self = Animal.new(name, age)
-    setmetatable(self, Dog)
+    local self = setmetatable(Animal.new(name, age), Dog)
     self.breed = breed
     return self
 end
@@ -170,7 +187,8 @@ end
 
 `super(args)` can only be used inside a derived class constructor. It must be the first statement;
 anywhere else, including methods and interface defaults, it is a compile error. To call the parent's
-version of a method, use `super:method(args)` (see [Override](#override)).
+version of a method, use `super:method(args)` (see [Override](#override)). `super` is not a value: fields
+and properties of the base class are read through `self`.
 
 A constructor may end in varargs (`constructor(name: string, ...)`), which take any number of
 further arguments.
@@ -182,6 +200,39 @@ class Cat extends Animal
     end
 end
 ```
+
+### Order of Construction
+
+`new` runs the constructor of the base class first, then sets the field defaults of the class itself, then runs
+the rest of its constructor. The object is an instance of the class it is created from all the time, so a
+method the base constructor calls is the overridden one, as in Java. That method runs before the fields of the
+subclass are set:
+
+```nebra
+class Widget
+    constructor()
+        self:setup()
+    end
+
+    function setup(): nil
+        print("widget")
+    end
+end
+
+class Button extends Widget
+    label: string = "ok"
+
+    override function setup(): nil
+        print("button", self.label)
+    end
+end
+
+new Button()        -- button    nil
+```
+
+For a base class whose constructor hands out `self` like this, the compiler writes the constructor as a
+function of its own, `Widget.__nebra_init`, which `Widget.new` and `Button.new` both call with the object
+they created. Other base classes are created with their own `new`, as shown [above](#lua-output-inheritance).
 
 ### Constructor Overloads
 
@@ -229,11 +280,12 @@ class Circle extends Shape
 end
 ```
 
-If you define a method that exists in a parent without `override`, the compiler emits a **warning** about shadowing. If you use `override` but no matching parent method exists, it's an **error**.
+If you define a method that exists in a parent without `override`, the compiler emits a **warning** about shadowing. If you use `override` but no matching parent method exists, it's an **error**. The same goes for static functions, written `static override function`, and for the getter and setter of a property.
 
 An override has to fit the method it replaces, so code holding the base class can call either:
 
 - It takes the same parameter types. It may add optional parameters, as long as the base class has no other overload of that name. A method with other parameter types is an overload of its own, written without `override`.
+- A parameter that may be left out in the base class may be left out in the override: it keeps a default value, which can be another one, or stays optional.
 - Its return type fits the one of the base class, such as a subclass or `number` for `number?`. A method the base class declares without a return value may return anything.
 - Both are `async`, or neither is.
 
@@ -250,7 +302,9 @@ class User extends Model
 end
 ```
 
-It compiles to `Model.onPrePersist(self)`, works with `await` and is only available in a method of a class that extends another.
+It compiles to `Model.onPrePersist(self)`, works with `await` and is only available in a method of a class that extends another. A static function has no instance; it calls the one of the base class by its name, `Model.create()`.
+
+A property may be overridden by half: a class that only overrides the getter keeps the setter of its base class, and the other way round. An override cannot reach the accessor it replaces, so keep what both need in a method or field.
 
 ## Abstract Classes
 
@@ -370,6 +424,10 @@ counter:bump(2)                       -- error: 'bump' is private to Counter
 Like protected members, private members are compiled as regular members; the restriction is
 checked at compile time only.
 
+Every other member is public. There are no words such as `private`, `public` or `readonly`: they
+are an error in front of a member, and a value that cannot be assigned is a [getter](#getters--setters)
+without a setter.
+
 ## Protected Members
 
 Protected fields and methods are accessible within the class and its subclasses:
@@ -390,7 +448,7 @@ class Child extends Base
 end
 ```
 
-Protected members are compiled as regular members on the class table (no runtime enforcement, compile-time checks only).
+Protected members are compiled as regular members (no runtime enforcement, compile-time checks only).
 
 ## Getters & Setters
 
@@ -420,35 +478,32 @@ type parameters.
 
 ### Lua Output (Accessors)
 
-When a class has getters/setters, Nebra uses a proxy metatable:
+Getters and setters are functions of the class. Its instances get a metatable that looks for them first:
 
 ```lua
-local function __nebra_class_proxy(cls, parent)
-    return {
-        __index = function(t, k)
-            local g = cls["__get_" .. k]
-            if g then return g(t) end
-            local v = cls[k]
-            if v ~= nil then return v end
-            if parent then
-                g = parent["__get_" .. k]
-                if g then return g(t) end
-                return parent[k]
-            end
-        end,
-        __newindex = function(t, k, v)
-            local s = cls["__set_" .. k]
-            if s then s(t, v) return end
-            if cls["__get_" .. k] then
-                error("Cannot set readonly property '" .. k .. "'")
-            end
-            rawset(t, k, v)
-        end
-    }
+function Person.__get_age(self)
+    return self._age
 end
+
+function Person.__set_age(self, value)
+    if value >= 0 then
+        self._age = value
+    end
+end
+
+function Person.new()
+    local self = setmetatable({ _age = 0 }, Person.__nebra_proxy)
+    return self
+end
+
+Person.__nebra_proxy = __nebra_class_proxy(Person)
 ```
 
-Read-only properties (getter without setter) throw an error on write.
+`__nebra_class_proxy` is a helper at the top of the file. Only classes with accessors or an `operator []` use it,
+all others keep the plain class table as metatable.
+
+Assigning a property that only has a getter is an error, at compile time where the class is known and at
+runtime elsewhere.
 
 ## Implementing Interfaces
 
@@ -535,11 +590,14 @@ local eq  = a == b     -- calls Vector2:__eq
 
 Unary vs. binary `-` and `~` are disambiguated by parameter count: zero parameters means
 the unary operator (`__unm`, `__bnot`); one parameter means the binary one (`__sub`, `__bxor`).
-The bitwise operators need a target with bitwise operators, Lua 5.3 or later.
+An operator always belongs to instances and is public: it takes no `static`, `local`, `protected` or
+`override`. There is no operator for `~=`, `>` and `>=`, since Lua derives them: `a ~= b` is `not (a == b)`,
+`a > b` calls `operator <` of `b` with `a`, and `a >= b` calls its `operator <=`.
 
 Inside an operator body, `self` refers to the left-hand operand (or the sole
 operand for unary overloads). Binary overloads receive the right-hand operand
-as the single parameter.
+as the single parameter. The operator belongs to its left operand: `vector * 2` calls
+`operator *(factor: number)` of the vector, `2 * vector` is an error.
 
 A binary operator can be declared several times for different right-hand operand
 types, like any overloaded method. The compiler picks the one whose parameter takes
@@ -548,6 +606,36 @@ and `operator *(other: Vector): Vector`, `rotation * rotation` is a `Quaternion`
 `rotation * direction` a `Vector`. A right operand no overload takes is an error. A class
 operator also wins over string concatenation: although `+` concatenates strings by default
 (`concat_operator`), a class whose `operator +` accepts a `string` handles `price + "0.03"` itself.
+
+`operator ==` may take a value that is no table, as in `operator ==(other: number): boolean`. Comparing with `nil`
+never calls it. Where Lua would not call the operator itself, the compiler does.
+
+### Operators per Target
+
+Where the compiler knows the class of the operands, every operator and metamethod works the same on all targets.
+Lua 5.1, 5.2 and LuaJIT have no `//` and no bitwise operators, so there they are compiled to a call of the
+class's method, and so are `#` and `pairs` on Lua 5.1 and LuaJIT, which ignore those metamethods. On a value typed
+`any` the compiler does not know that there is a method to call, and the Lua version decides:
+
+| On a value typed `any` | 5.1 | 5.2 | 5.3 | 5.4 | LuaJIT |
+|---|---|---|---|---|---|
+| `+` `-` `*` `/` `%` `^` `..`, unary `-` | yes | yes | yes | yes | yes |
+| `==` `~=` `<` `<=` `>` `>=` between instances | yes | yes | yes | yes | yes |
+| `[]`, `[]=`, `()` | yes | yes | yes | yes | yes |
+| `//` | fails when it runs | fails when it runs | yes | yes | fails when it runs |
+| `&` `\|` `~` `<<` `>>`, unary `~` | compile error | compile error | yes | yes | fails when it runs |
+| `#` | counts the table | yes | yes | yes | counts the table |
+
+The metamethods written as [methods](#rules-for-operators) behave like this:
+
+| Method | 5.1 | 5.2 | 5.3 | 5.4 | LuaJIT |
+|---|---|---|---|---|---|
+| `__tostring`, `__call` | yes | yes | yes | yes | yes |
+| `__pairs` | where the class is known | yes | yes | yes | where the class is known |
+| `__close`, called for [`<close>` variables](./variables.md) | yes | yes | yes | yes | yes |
+| `__gc` | never runs, a warning says so | yes | yes | yes | never runs, a warning says so |
+
+Where the class is not known, tell the compiler with a type annotation, `as` or a type check.
 
 ### Index and Call Operators
 
@@ -600,7 +688,7 @@ print(greet("bob"))      -- calls operator (), "hi bob"
 
 Operator overloads are inherited: a subclass automatically picks up its base
 class's operators unless it defines its own. Re-declaring an operator in a
-subclass overrides the inherited one.
+subclass overrides the inherited one, without the word `override`.
 
 ### Rules for Operators
 
@@ -616,7 +704,7 @@ subclass overrides the inherited one.
 - Metamethods without a syntax of their own stay available as methods, since the
   class table is its instances' metatable: `function __tostring(): string`,
   `__close`, `__gc`, `__pairs`, and `__call` as long as the class does not also
-  declare `operator ()`.
+  declare `operator ()`. See [Operators per Target](#operators-per-target) for the versions that call them.
 
 ## Replacing Classes
 
@@ -681,12 +769,39 @@ A number literal can be read from directly: `1.hour` and `1.5.min` read the gett
 
 Every use lowers at compile time to a plain call of a local function, such as
 `__ext_PrimitiveNumber_get_hour(1)`. Extensions therefore work on **every** type, including
-`number` and `boolean`, with no runtime overhead and no metatable tricks. An extension on a base class
-or an interface is visible on all its subclasses / implementors. A real member always wins over an
+`number` and `boolean`, with no runtime overhead and no metatable tricks. The members of all `extend`
+blocks of a module can use each other through `self`, in any order. A real member always wins over an
 extension of the same name, and the compiler warns about an extension that is shadowed that way.
 
-The [methods strings have in Lua](./strings.md#methods-of-strings), such as `self:upper()`, can be called in an extension on `string` as
-well. An extension declaring one of their names takes its place, without a warning.
+The [methods strings have in Lua](./strings.md#methods-of-strings), such as `self:upper()`, can be
+called in an extension on `string` as well. An extension declaring one of their names takes its
+place, without a warning.
+
+### Extended Types
+
+An extension applies to every value that fits the type it names:
+
+| Extended type | Applies to |
+|---|---|
+| A class or an interface | Its instances, those of its subclasses, and the classes implementing it |
+| `Box<any>` | A `Box` of any type; `Box<number>` names only that one |
+| `Shape[]`, `any[]`, `{ [string]: any }` | Lists and maps whose elements fit, such as a list of a subclass of `Shape` |
+| `string?` | A `string` and `nil`. `self` may be `nil`, and a value that may be `nil` can be used without a check |
+| `any` | Every value, including those typed `any`, whose own members the compiler does not know |
+
+```nebra
+extend string?
+    function orEmpty(): string
+        return self ?? ""
+    end
+end
+
+local name: string? = nil
+print(#name:orEmpty())      -- 0
+```
+
+Several extensions of one name are told apart by the type they name. The nearest one is used: that of the class
+before that of its base class, and that of `any` last.
 
 ### Getters
 
@@ -724,5 +839,7 @@ print(5.kb)                 -- 5120
 ```
 
 Using an extension of a module you do not import, or one it does not export, is a compile error.
+Different modules may extend a type with members of the same name. The one a module declares itself wins
+over an imported one, and using a member that two imported modules export is an error.
 Exported extensions are also part of a package's generated declarations, so they reach other
 packages the same way.
